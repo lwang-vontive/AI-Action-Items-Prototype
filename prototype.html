@@ -401,12 +401,12 @@ html, body { height: 100%; overflow: hidden; font-family: var(--font); font-size
           <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--g4);padding:4px 8px 3px;display:flex;align-items:center;justify-content:space-between;">
             Project <a style="font-size:9px;color:var(--blue);text-decoration:none;font-weight:400;text-transform:none;letter-spacing:0;" onclick="selectGroupByName('project')">→ Open</a>
           </div>
-          <div class="ai-item" id="rs-proj-1" onclick="renderDocumentView('appraisal')" style="margin-left:8px;">
+          <div class="ai-item" id="rs-proj-1" onclick="jumpToDataset('appraisal')" style="margin-left:8px;">
             <div class="ai-item-head">
-              <div class="ai-item-dot dot-v"></div>
+              <div class="ai-item-dot dot-a"></div>
               <div class="ai-item-text">
-                <div class="ai-item-title">Confirm appraisal date is valid for expected close</div>
-                <div class="ai-item-meta"><span class="chip chip-verify" style="font-size:9px;padding:1px 5px;">Verify</span><span>Closing Costs</span></div>
+                <div class="ai-item-title">Order updated appraisal — current expires before close</div>
+                <div class="ai-item-meta"><span class="chip chip-act" style="font-size:9px;padding:1px 5px;">↗ Act</span><span>Appraisal</span></div>
               </div>
             </div>
           </div>
