@@ -1,0 +1,1917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vontive — AI Action Items Prototype</title>
+<style>
+/* ══ Tokens (from spec) ══ */
+:root {
+  --navy: #2D1B4E; --navy-mid: #3B2460;
+  --blue: #1565C0; --blue-light: #E3F2FD; --blue-mid: #1976D2;
+  --indigo: #3949AB; --indigo-light: #E8EAF6;
+  --purple: #6C3DE0; --purple-light: #EDE7F6; --purple-mid: #512DA8;
+  --green: #2E7D32; --green-light: #E8F5E9;
+  --orange: #E65100; --orange-light: #FFF3E0;
+  --red: #C62828; --red-light: #FFEBEE;
+  --amber: #F59E0B; --amber-light: #FFFBEB;
+  --g0: #FAFAFA; --g1: #F5F5F5; --g2: #EEEEEE; --g3: #E0E0E0;
+  --g4: #BDBDBD; --g5: #9E9E9E; --g6: #757575; --g7: #616161;
+  --g8: #424242; --g9: #212121;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; font-family: var(--font); font-size: 13px; color: var(--g9); background: var(--g1); }
+
+/* ══ Top nav ══ */
+.v-nav { background: var(--navy); color: white; height: 42px; display: flex; align-items: stretch; flex-shrink: 0; }
+.v-nav-brand { display: flex; align-items: center; padding: 0 14px; font-weight: 700; font-size: 15px; color: white; flex-shrink: 0; border-right: 1px solid rgba(255,255,255,.15); gap: 8px; }
+.v-nav-brand span { background: white; color: var(--navy); border-radius: 3px; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; }
+.v-nav-item { padding: 0 12px; display: flex; align-items: center; color: rgba(255,255,255,.7); font-size: 12.5px; cursor: pointer; white-space: nowrap; border-bottom: 2px solid transparent; }
+.v-nav-item:hover { color: white; background: rgba(255,255,255,.08); }
+.v-nav-item.active { color: white; border-bottom-color: white; }
+.v-nav-badge { background: #E53935; color: white; border-radius: 8px; padding: 1px 5px; font-size: 9px; font-weight: 800; margin-left: 4px; line-height: 1.4; }
+.v-nav-badge.ai { background: var(--purple); }
+.v-nav-spacer { flex: 1; }
+.v-nav-avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--purple); color: white; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin: auto 12px auto 0; flex-shrink: 0; }
+
+/* ══ Sub-nav ══ */
+.v-subnav { background: white; border-bottom: 1px solid var(--g2); padding: 0 16px; display: flex; align-items: center; gap: 6px; height: 38px; flex-shrink: 0; }
+.v-subnav-stage { background: var(--g1); border: 1px solid var(--g3); border-radius: 4px; padding: 4px 10px; font-size: 12px; font-weight: 500; color: var(--g8); display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.v-subnav-divider { width: 1px; height: 20px; background: var(--g3); margin: 0 4px; }
+.v-subnav-btn { padding: 4px 10px; border-radius: 4px; font-size: 12px; color: var(--g6); cursor: pointer; white-space: nowrap; }
+.v-subnav-btn:hover { background: var(--g1); }
+
+/* ══ Main layout ══ */
+.v-main { display: flex; flex: 1; overflow: hidden; }
+
+/* ══ Left sidebar ══ */
+.v-left { width: 148px; border-right: 1px solid var(--g2); padding: 10px 0; flex-shrink: 0; background: var(--g0); overflow-y: auto; }
+.v-left-item { padding: 8px 14px; font-size: 13px; cursor: pointer; color: var(--g7); display: flex; align-items: center; justify-content: space-between; transition: background .12s; }
+.v-left-item:hover { background: var(--g2); }
+.v-left-item.active { color: var(--navy); font-weight: 600; background: white; border-left: 3px solid var(--navy); padding-left: 11px; }
+.v-left-item .cnt { font-size: 11px; font-weight: 600; background: var(--g2); border-radius: 9px; padding: 1px 6px; color: var(--g6); }
+.v-left-item .cnt.ai { background: var(--purple-light); color: var(--purple); }
+.v-left-item .cnt.red-ai { background: var(--red-light); color: var(--red); }
+
+/* ══ Main content area ══ */
+.v-content { flex: 1; overflow-y: auto; padding: 16px; background: var(--g1); }
+
+/* ══ Right sidebar ══ */
+.v-right { width: 274px; border-left: 1px solid var(--g2); flex-shrink: 0; display: flex; flex-direction: column; background: white; }
+.v-rtabs { display: flex; border-bottom: 1px solid var(--g2); flex-shrink: 0; }
+.v-rtab { flex: 1; text-align: center; padding: 9px 6px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--g5); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
+.v-rtab:hover { color: var(--g8); }
+.v-rtab.active { color: var(--navy); border-bottom-color: var(--navy); font-weight: 700; }
+.tbadge { display: inline-flex; align-items: center; justify-content: center; background: var(--purple); color: white; border-radius: 8px; padding: 0 5px; font-size: 9px; font-weight: 800; margin-left: 3px; height: 14px; min-width: 14px; }
+.v-rcontent { flex: 1; overflow-y: auto; padding: 12px; }
+.rs-panel { display: none; }
+.rs-panel.active { display: block; }
+
+/* ══ AI sidebar score bar ══ */
+.ai-score-bar { display: flex; gap: 6px; margin-bottom: 14px; }
+.ai-score { flex: 1; border: 1px solid var(--g2); border-radius: 6px; padding: 8px; text-align: center; }
+.ai-score .n { font-size: 22px; font-weight: 800; color: var(--g9); line-height: 1; }
+.ai-score .n.red { color: var(--red); }
+.ai-score .n.orange { color: var(--orange); }
+.ai-score .n.gray { color: var(--g5); }
+.ai-score .l { font-size: 10px; color: var(--g5); margin-top: 3px; line-height: 1.3; }
+
+/* ══ AI group labels ══ */
+.ai-group-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--g4); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.ai-group-label a { font-size: 10px; color: var(--blue); text-decoration: none; text-transform: none; letter-spacing: 0; font-weight: 400; cursor: pointer; }
+
+/* ══ AI items (sidebar) ══ */
+.ai-item { border: 1px solid var(--g2); border-radius: 6px; margin-bottom: 6px; overflow: hidden; cursor: pointer; transition: border-color .15s; }
+.ai-item:hover { border-color: var(--g4); }
+.ai-item.blocking { border-left: 3px solid var(--red); }
+.ai-item.done { opacity: .4; pointer-events: none; }
+.ai-item-head { padding: 8px 10px; display: flex; align-items: flex-start; gap: 7px; }
+.ai-item-head:hover { background: var(--g0); }
+.ai-item-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.dot-v { background: var(--blue); }
+.dot-a { background: var(--indigo); }
+.dot-r { background: var(--orange); }
+.dot-block { background: var(--red); }
+.ai-item-text { flex: 1; min-width: 0; }
+.ai-item-title { font-size: 12px; font-weight: 500; color: var(--g9); line-height: 1.4; }
+.ai-item-meta { font-size: 10px; color: var(--g5); margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ai-item-loc { font-size: 10px; color: var(--blue); text-decoration: underline; }
+
+/* ══ Chips ══ */
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.chip-verify { background: var(--blue-light); color: var(--blue); }
+.chip-act { background: var(--indigo-light); color: var(--indigo); }
+.chip-review { background: var(--orange-light); color: var(--orange); }
+.chip-blocking { background: var(--red-light); color: var(--red); }
+.chip-done { background: var(--green-light); color: var(--green); }
+
+/* ══ Group-level AI banner ══ */
+.ai-banner-section { margin-bottom: 14px; border-radius: 7px; overflow: hidden; }
+/* Non-blocking (purple, collapsible) */
+.ai-banner-purple { background: linear-gradient(135deg,#EDE7F6,#E8EAF6); border: 1px solid #D1C4E9; }
+.ai-banner-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; cursor: pointer; }
+.ai-banner-left { display: flex; align-items: center; gap: 10px; }
+.ai-banner-icon { width: 30px; height: 30px; background: var(--purple); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 15px; flex-shrink: 0; }
+.ai-banner-icon.red { background: rgba(255,255,255,.18); }
+.ai-banner-txt h4 { font-size: 13px; font-weight: 700; color: #311B92; }
+.ai-banner-txt p { font-size: 12px; color: var(--purple-mid); }
+/* Blocking (red, always expanded) */
+.ai-banner-red-head { background: var(--red); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
+.ai-banner-red-head .title { font-size: 13px; font-weight: 700; color: white; }
+.ai-banner-red-head .sub { font-size: 12px; color: rgba(255,255,255,.8); }
+.ai-banner-red-body { background: #FFF5F5; padding: 10px 12px; }
+.ai-banner-sub-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 5px; }
+.ai-banner-sub-label.red { color: #EF9A9A; }
+.ai-banner-divider { display: flex; align-items: center; gap: 8px; margin: 8px 0; }
+.ai-banner-divider-line { flex: 1; height: 1px; background: #FFCDD2; }
+.ai-banner-divider-txt { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #EF9A9A; }
+/* items inside banner */
+.banner-item { border: 1px solid var(--g2); border-radius: 6px; background: white; margin-bottom: 6px; overflow: hidden; }
+.banner-item.blocking { border-left: 3px solid var(--red); }
+.banner-item-row { padding: 8px 10px; display: flex; align-items: flex-start; gap: 7px; }
+.btn-xs { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; cursor: pointer; border: 1px solid transparent; white-space: nowrap; }
+.btn-outline-xs { background: white; border-color: var(--g3); color: var(--g8); }
+.btn-outline-xs:hover { background: var(--g1); }
+.btn-red-xs { background: var(--red); color: white; border-color: var(--red); }
+
+/* ══ Dataset list (in content) ══ */
+.ds-section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--g5); margin-bottom: 8px; }
+.ds-list { background: white; border: 1px solid var(--g2); border-radius: 7px; overflow: hidden; }
+.ds-row { display: flex; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--g1); gap: 8px; cursor: default; transition: background .12s; }
+.ds-row:last-child { border-bottom: none; }
+.ds-row:hover { background: var(--g0); }
+.ds-icon { font-size: 13px; flex-shrink: 0; width: 18px; text-align: center; }
+.ds-name { flex: 1; font-size: 13px; color: var(--g9); }
+.ds-ai-badge { display: inline-flex; align-items: center; gap: 3px; background: var(--purple); color: white; border-radius: 10px; padding: 2px 8px; font-size: 10px; font-weight: 700; flex-shrink: 0; }
+.ds-ai-badge.red { background: var(--red); }
+
+/* ══ Dataset expand panel ══ */
+.ds-row { cursor: default; }
+.ds-expand-btn { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--g3); border-radius: 4px; font-size: 15px; font-weight: 300; color: var(--g6); cursor: pointer; flex-shrink: 0; line-height: 1; transition: all .12s; user-select: none; }
+.ds-expand-btn:hover { border-color: var(--g5); color: var(--g9); background: var(--g1); }
+.ds-open-link { font-size: 12px; color: var(--blue); cursor: pointer; font-weight: 500; white-space: nowrap; }
+.ds-open-link:hover { text-decoration: underline; }
+.ds-expanded-panel { border-top: 1px solid var(--g2); background: var(--g0); animation: slideDown .16s ease; }
+.ds-exp-section { padding: 10px 14px; border-bottom: 1px solid var(--g2); }
+.ds-exp-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--g5); margin-bottom: 7px; }
+.ds-doc-item { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.ds-doc-name { font-size: 12px; color: var(--blue); font-weight: 500; flex: 1; }
+.ds-doc-meta { font-size: 11px; color: var(--g4); }
+.ds-step-item { font-size: 12px; color: var(--g7); padding: 3px 0; line-height: 1.45; }
+.ds-field-note { padding: 9px 14px; font-size: 12px; color: var(--g5); font-style: italic; display: flex; align-items: center; gap: 6px; }
+
+/* ══ Document view header ══ */
+.doc-header { background: white; border: 1px solid var(--g2); border-radius: 7px; padding: 10px 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.doc-back { font-size: 12px; color: var(--blue); cursor: pointer; font-weight: 500; }
+.doc-back:hover { text-decoration: underline; }
+.doc-sep { color: var(--g4); }
+.doc-title { font-size: 14px; font-weight: 700; color: var(--g9); }
+.doc-sub { font-size: 11px; color: var(--g5); margin-left: auto; }
+
+/* ══ Field card ══ */
+.field-card { background: var(--g0); border: 1px solid var(--g2); border-radius: 7px; overflow: hidden; margin-bottom: 12px; }
+.field-card-header { background: white; border-bottom: 1px solid var(--g2); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; }
+.field-card-header h4 { font-size: 13px; font-weight: 700; color: var(--g9); }
+.field-row { display: flex; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--g1); gap: 8px; }
+.field-row:last-child { border-bottom: none; }
+.field-row.flagged { background: #F9F5FF; }
+.field-row.flagged-red { background: #FFF5F5; border-left: 3px solid var(--red); }
+.field-label { font-size: 11px; color: var(--g5); width: 200px; flex-shrink: 0; }
+.field-val { font-size: 13px; font-weight: 500; color: var(--g9); flex: 1; }
+.field-flag { display: inline-flex; align-items: center; gap: 3px; background: var(--purple-light); color: var(--purple); border-radius: 4px; padding: 2px 7px; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .12s; }
+.field-flag:hover { background: #D1C4E9; }
+.field-flag.orange { background: var(--orange-light); color: var(--orange); }
+.field-flag.orange:hover { background: #FFE0B2; }
+
+/* ══ Inline card (field-level expand) ══ */
+.inline-card { background: white; border: 1px solid #B39DDB; border-radius: 6px; padding: 12px 14px; margin: 4px 14px 10px 14px; animation: slideDown .16s ease; }
+@keyframes slideDown { from { opacity:0;transform:translateY(-4px); } to { opacity:1;transform:translateY(0); } }
+.inline-card.dismissed { opacity: .35; pointer-events: none; }
+.inline-card-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 8px; }
+.inline-card-body p { font-size: 13px; color: var(--g7); line-height: 1.55; margin-bottom: 10px; }
+.inline-card-footer { display: flex; gap: 8px; align-items: center; }
+.ic-close { font-size: 13px; cursor: pointer; color: var(--g4); border: 1px solid var(--g3); border-radius: 3px; padding: 0 5px; line-height: 1.6; user-select: none; }
+.ic-close:hover { color: var(--g7); border-color: var(--g4); }
+
+/* ══ Dataset-level action card ══ */
+.ds-act-card { border-left: 3px solid var(--indigo); background: #F3F0FF; padding: 12px 14px; border-bottom: 1px solid #D8D0FF; animation: slideDown .16s ease; }
+.ds-act-card.blocking { border-left-color: var(--red); background: #FFF3F3; border-bottom-color: #FFCDD2; }
+.ds-act-card .msg { font-size: 12px; color: var(--g8); margin: 8px 0; line-height: 1.5; }
+
+/* ══ Full action card (Act / Review) ══ */
+.ac-wrap { border: 1px solid var(--g2); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+.ac-wrap.done { opacity: .4; background: var(--g0); }
+.ac-top { padding: 14px 16px; background: white; }
+.ac-type-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.ac-msg { font-size: 13px; color: var(--g9); line-height: 1.5; margin-bottom: 10px; }
+.ac-context { background: var(--g0); border: 1px solid var(--g2); border-radius: 5px; padding: 8px 12px; font-size: 12px; color: var(--g6); margin-bottom: 10px; line-height: 1.6; }
+.ac-context strong { color: var(--g8); }
+.ac-bottom { background: var(--g0); border-top: 1px solid var(--g2); padding: 10px 16px; display: flex; gap: 8px; align-items: center; }
+
+/* ══ Email draft ══ */
+.email-draft { border: 1px solid var(--g3); border-radius: 5px; overflow: hidden; margin-bottom: 12px; }
+.email-draft-head { background: white; border-bottom: 1px solid var(--g2); padding: 8px 12px; }
+.email-field { display: flex; gap: 6px; font-size: 12px; color: var(--g7); margin-bottom: 3px; }
+.email-field:last-child { margin-bottom: 0; }
+.email-field .lbl { color: var(--g4); width: 38px; flex-shrink: 0; }
+.email-body { padding: 10px 12px; font-size: 12px; color: var(--g7); line-height: 1.7; background: var(--g0); }
+
+/* ══ Flag Issue picker ══ */
+.flag-picker { border-top: 1px solid var(--g2); padding: 12px 14px; background: var(--g0); animation: slideDown .16s ease; }
+.flag-option { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; background: white; border: 1px solid var(--g2); border-radius: 6px; cursor: pointer; margin-bottom: 6px; transition: border-color .12s; }
+.flag-option:hover { border-color: var(--blue); background: var(--blue-light); }
+.flag-option.sel { border-color: var(--indigo); background: white; }
+.flag-opt-radio { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--g3); flex-shrink: 0; margin-top: 2px; }
+.flag-opt-radio.sel { border-color: var(--blue); background: var(--blue); }
+.flag-opt-label { font-size: 12px; font-weight: 600; color: var(--g9); }
+.flag-opt-sub { font-size: 11px; color: var(--g5); margin-top: 1px; }
+.flag-note { width: 100%; height: 58px; border: 1px solid #EF9A9A; border-radius: 5px; padding: 7px 10px; font-size: 12px; font-family: inherit; resize: vertical; background: white; color: var(--g8); outline: none; margin-bottom: 10px; }
+.flag-note:focus { border-color: var(--orange); }
+
+/* ══ Dismiss reason picker ══ */
+.dismiss-panel { border-top: 1px solid var(--g2); padding: 12px 14px; background: var(--g0); animation: slideDown .16s ease; }
+.reason-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.reason-pill { border: 1px solid var(--g3); color: var(--g6); border-radius: 20px; padding: 4px 12px; font-size: 11px; cursor: pointer; transition: all .12s; user-select: none; }
+.reason-pill.sel { border-color: var(--purple); background: var(--purple-light); color: var(--purple); font-weight: 600; }
+
+/* ══ Note textarea ══ */
+.review-note { width: 100%; height: 72px; border: 1.5px solid var(--orange); border-radius: 5px; padding: 8px; font-size: 12px; font-family: inherit; resize: vertical; background: white; color: var(--g8); outline: none; }
+.review-note:focus { border-color: var(--red); }
+.review-note-label { font-size: 11px; font-weight: 600; color: var(--g7); margin-bottom: 6px; }
+.review-note-req { color: var(--red); font-weight: 400; }
+
+/* ══ Buttons ══ */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 5px; font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid transparent; line-height: 1; transition: filter .12s; }
+.btn:hover { filter: brightness(.92); }
+.btn-primary { background: var(--blue-mid); color: white; }
+.btn-green { background: var(--green); color: white; }
+.btn-outline { background: white; border-color: var(--g3); color: var(--g8); }
+.btn-outline:hover { background: var(--g1); filter: none; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--g6); }
+.btn-ghost:hover { background: var(--g1); color: var(--g8); filter: none; }
+.btn-red { background: var(--red); color: white; border-color: var(--red); }
+.btn-orange { background: var(--orange); color: white; border-color: var(--orange); }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn:disabled { opacity: .38; cursor: not-allowed; filter: none; }
+.ml-auto { margin-left: auto; }
+
+/* ══ Resolved states ══ */
+.resolved-inline { font-size: 11px; color: var(--g5); font-style: italic; }
+.resolved-card { background: var(--g0); padding: 10px 14px; font-size: 12px; border-top: 1px solid var(--g2); }
+
+/* ══ Placeholder panels ══ */
+.placeholder-panel { padding: 40px 20px; text-align: center; color: var(--g4); font-size: 13px; }
+
+/* ══ Toast ══ */
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--navy); color: white; padding: 9px 20px; border-radius: 8px; font-size: 12px; font-weight: 500; z-index: 9999; animation: toastIn .18s ease; box-shadow: 0 4px 16px rgba(0,0,0,.28); white-space: nowrap; }
+@keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(6px);}to{opacity:1;transform:translateX(-50%) translateY(0);} }
+
+/* ══ Borrower Tasks view ══ */
+.bt-section-header { padding: 12px 16px; display: flex; align-items: flex-start; justify-content: space-between; cursor: pointer; border-bottom: 1px solid var(--g2); }
+.bt-section-header:hover { background: var(--g0); }
+.bt-section-title { font-size: 13px; font-weight: 700; color: var(--g9); }
+.bt-section-sub { font-size: 11px; color: var(--g5); margin-top: 2px; }
+.bt-task-row { display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid var(--g1); cursor: pointer; transition: background .12s; }
+.bt-task-row:hover { background: var(--g0); }
+.bt-task-row:last-child { border-bottom: none; }
+.bt-task-icon { width: 20px; height: 20px; border-radius: 50%; background: var(--red); display: flex; align-items: center; justify-content: center; color: white; font-size: 11px; font-weight: 800; flex-shrink: 0; }
+.bt-task-icon.purple { background: var(--purple); }
+.bt-task-name { flex: 1; font-size: 13px; color: var(--g9); }
+.bt-task-expand { font-size: 11px; color: var(--g5); }
+.bt-task-panel { background: var(--g0); border-bottom: 1px solid var(--g2); animation: slideDown .16s ease; }
+
+/* ══ Scrollbar ══ */
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--g3);border-radius:4px;}
+</style>
+</head>
+<body style="display:flex;flex-direction:column;height:100vh;">
+
+<!-- ════════ TOP NAV ════════ -->
+<nav class="v-nav">
+  <div class="v-nav-brand"><span>C</span>Vontive</div>
+  <div class="v-nav-item" data-tab="submission" onclick="toast('Navigated to Submission')">Submission</div>
+  <div class="v-nav-item" data-tab="borrower-tasks" onclick="renderBorrowerTasksView()">Borrower Tasks <span class="v-nav-badge">12</span></div>
+  <div class="v-nav-item" data-tab="documents" onclick="renderDocumentsView()">Documents</div>
+  <div class="v-nav-item active" data-tab="datasets" onclick="renderDatasets()">Datasets <span class="v-nav-badge ai" id="nav-ai-badge">6</span></div>
+  <div class="v-nav-item" data-tab="workbook" onclick="toast('Navigated to Workbook')">Workbook</div>
+  <div class="v-nav-item" data-tab="services" onclick="toast('Navigated to Services')">Services</div>
+  <div class="v-nav-spacer"></div>
+  <div class="v-nav-avatar">LW</div>
+</nav>
+
+<!-- ════════ SUB-NAV ════════ -->
+<div class="v-subnav">
+  <div class="v-subnav-stage">Offers Submitted ▾</div>
+  <div class="v-subnav-divider"></div>
+  <div class="v-subnav-btn">Certain Lending Team</div>
+  <div class="v-subnav-btn">Vontive Team</div>
+  <div class="v-subnav-btn">Doc Gen</div>
+  <div class="v-subnav-btn">Export Docs</div>
+  <div class="v-subnav-btn">Edit</div>
+</div>
+
+<!-- ════════ MAIN ════════ -->
+<div class="v-main" style="flex:1;overflow:hidden;">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="v-left" id="v-left-sidebar">
+    <div class="v-left-item" onclick="selectGroup(this,'overview')">Overview</div>
+    <div class="v-left-item" onclick="selectGroup(this,'project')">Project <span class="cnt ai">3</span></div>
+    <div class="v-left-item active" onclick="selectGroup(this,'properties')">Properties <span class="cnt red-ai" id="ls-prop-cnt">4</span></div>
+    <div class="v-left-item" onclick="selectGroup(this,'participants')">Participants <span class="cnt ai">3</span></div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="v-content" id="content">
+    <!-- Populated by JS -->
+  </div>
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="v-right">
+    <div class="v-rtabs">
+      <div class="v-rtab active" onclick="switchRsTab(this,'rs-ai')">AI <span class="tbadge" id="ai-badge-count">6</span></div>
+      <div class="v-rtab" onclick="switchRsTab(this,'rs-notes')">Notes</div>
+      <div class="v-rtab" onclick="switchRsTab(this,'rs-exc')">Exceptions</div>
+    </div>
+
+    <!-- AI Panel -->
+    <div class="v-rcontent rs-panel active" id="rs-ai">
+      <div class="ai-score-bar">
+        <div class="ai-score" title="Deal cannot advance — compliance gate or sequencing prerequisite" style="cursor:help;">
+          <div class="n red" id="sc-blocking">2</div>
+          <div class="l">Blocking</div>
+        </div>
+        <div class="ai-score" title="Required before closing — parallel work can continue today" style="cursor:help;">
+          <div class="n orange" id="sc-nonblocking">4</div>
+          <div class="l">Non-blocking</div>
+        </div>
+      </div>
+
+      <!-- 🔴 Blocking -->
+      <div style="margin-bottom:10px;">
+        <div class="ai-group-label">🔴 Blocking</div>
+
+        <!-- TAB: Datasets -->
+        <div style="margin-bottom:6px;">
+          <div class="ai-group-label" style="color:var(--g6);font-size:10px;">📊 Datasets <a onclick="toast('Navigated to Datasets tab')">→ Open</a></div>
+
+          <!-- Subtab: Properties -->
+          <div>
+            <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--g4);padding:4px 8px 3px;display:flex;align-items:center;justify-content:space-between;">
+              Properties <a style="font-size:9px;color:var(--blue);text-decoration:none;font-weight:400;text-transform:none;letter-spacing:0;" onclick="selectGroupByName('properties')">→ Open</a>
+            </div>
+            <div class="ai-item blocking" id="rs-block-1" onclick="jumpToDataset('hazard')" style="margin-left:8px;">
+              <div class="ai-item-head">
+                <div class="ai-item-dot dot-block"></div>
+                <div class="ai-item-text">
+                  <div class="ai-item-title">Hazard insurance coverage below loan amount</div>
+                  <div class="ai-item-meta"><span class="chip chip-review" style="font-size:9px;padding:1px 5px;">⚑ Review</span><span class="ai-item-loc">Hazard Insurance</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB: Documents (blocking) -->
+        <div style="margin-bottom:6px;">
+          <div class="ai-group-label" style="color:var(--g6);font-size:10px;">📄 Documents <a onclick="renderDocumentsView()">→ Open</a></div>
+          <div class="ai-item blocking" id="rs-block-2" onclick="renderDocumentsView()" style="margin-left:8px;">
+            <div class="ai-item-head">
+              <div class="ai-item-dot dot-block"></div>
+              <div class="ai-item-text">
+                <div class="ai-item-title">W-2 (2023) uploaded under wrong category</div>
+                <div class="ai-item-meta"><span class="chip chip-act" style="font-size:9px;padding:1px 5px;">↗ Act</span><span class="ai-item-loc">Reclassify document</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 🟡 Non-blocking -->
+      <div style="margin-bottom:10px;">
+        <div class="ai-group-label" style="color:var(--orange);">🟡 Non-blocking</div>
+
+        <!-- TAB: Datasets -->
+        <div style="margin-bottom:6px;">
+        <div class="ai-group-label" style="color:var(--g6);font-size:10px;">📊 Datasets <a onclick="toast('Navigated to Datasets tab')">→ Open</a></div>
+
+        <!-- Subtab: Project -->
+        <div style="margin-bottom:6px;">
+          <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--g4);padding:4px 8px 3px;display:flex;align-items:center;justify-content:space-between;">
+            Project <a style="font-size:9px;color:var(--blue);text-decoration:none;font-weight:400;text-transform:none;letter-spacing:0;" onclick="selectGroupByName('project')">→ Open</a>
+          </div>
+          <div class="ai-item" id="rs-proj-1" onclick="renderDocumentView('appraisal')" style="margin-left:8px;">
+            <div class="ai-item-head">
+              <div class="ai-item-dot dot-v"></div>
+              <div class="ai-item-text">
+                <div class="ai-item-title">Confirm appraisal date is valid for expected close</div>
+                <div class="ai-item-meta"><span class="chip chip-verify" style="font-size:9px;padding:1px 5px;">Verify</span><span>Closing Costs</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab: Properties -->
+        <div>
+          <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--g4);padding:4px 8px 3px;display:flex;align-items:center;justify-content:space-between;">
+            Properties <a style="font-size:9px;color:var(--blue);text-decoration:none;font-weight:400;text-transform:none;letter-spacing:0;" onclick="selectGroupByName('properties')">→ Open</a>
+          </div>
+          <div class="ai-item" id="rs-prop-1" onclick="jumpToDataset('flood')" style="margin-left:8px;">
+            <div class="ai-item-head">
+              <div class="ai-item-dot dot-v"></div>
+              <div class="ai-item-text">
+                <div class="ai-item-title">Confirm flood zone vs flood cert on file</div>
+                <div class="ai-item-meta"><span class="chip chip-verify" style="font-size:9px;padding:1px 5px;">Verify</span><span>Flood Certification</span></div>
+              </div>
+            </div>
+          </div>
+          <div class="ai-item" id="rs-prop-2" onclick="jumpToDataset('tax')" style="margin-left:8px;">
+            <div class="ai-item-head">
+              <div class="ai-item-dot dot-v"></div>
+              <div class="ai-item-text">
+                <div class="ai-item-title">Verify tax cert effective date within 30 days</div>
+                <div class="ai-item-meta"><span class="chip chip-verify" style="font-size:9px;padding:1px 5px;">Verify</span><span>Tax Certificate</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtab: Participants -->
+        <div style="margin-bottom:6px;">
+          <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--g4);padding:4px 8px 3px;display:flex;align-items:center;justify-content:space-between;">
+            Participants <a style="font-size:9px;color:var(--blue);text-decoration:none;font-weight:400;text-transform:none;letter-spacing:0;" onclick="selectGroupByName('participants')">→ Open</a>
+          </div>
+          <div class="ai-item" id="rs-part-1" onclick="jumpToDataset('giftletter')" style="margin-left:8px;">
+            <div class="ai-item-head">
+              <div class="ai-item-dot dot-a"></div>
+              <div class="ai-item-text">
+                <div class="ai-item-title">Request gift letter from donor — John Smith</div>
+                <div class="ai-item-meta"><span class="chip chip-act" style="font-size:9px;padding:1px 5px;">Act</span><span>Gift Letter</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div><!-- end TAB: Datasets -->
+
+      </div><!-- end 🟡 Non-blocking -->
+
+      <!-- Dismissed section -->
+      <div id="rs-dismissed" style="display:none;margin-top:8px;">
+        <div class="ai-group-label" style="color:var(--g4);">Dismissed this session</div>
+        <div id="rs-dismissed-list"></div>
+      </div>
+    </div>
+
+    <!-- Notes Panel -->
+    <div class="v-rcontent rs-panel" id="rs-notes">
+      <div class="placeholder-panel">📝<br><br>No notes on this deal yet</div>
+    </div>
+
+    <!-- Exceptions Panel -->
+    <div class="v-rcontent rs-panel" id="rs-exc">
+      <div class="placeholder-panel">⚠️<br><br>No exceptions logged</div>
+    </div>
+  </div>
+
+</div><!-- /v-main -->
+
+<script>
+/* ═══════════════════════════════════════
+   STATE
+═══════════════════════════════════════ */
+let totalAI = 6, blockingCount = 2, nonblockingCount = 4, verifyCount = 2;
+const resolved = {}, dismissed = {};
+const flagSel = {}, reasonSel = {};
+let currentView = 'datasets'; // 'datasets' or a dataset key
+let expandedDs = {}; // track which dataset rows are expanded
+let createdBorrowerTasks = []; // tasks created via AI act cards
+
+const btTaskMeta = {
+  coborrower:  { title: 'Request W-2s (2022 & 2023) — Jane Doe',         detail: 'Please upload your W-2 for tax year 2022. Required to verify income consistency per Vontive policy.' },
+  bankstmt:    { title: 'Provide 2-Month Bank Statements — Jane Doe',      detail: 'Please upload your bank statements for February and March 2026. Required to complete your loan file.' },
+  giftletter:  { title: 'Upload Gift Letter — John Smith',                 detail: 'Please upload a signed gift letter from your donor confirming the $40,000 gift toward your down payment. The letter must state no repayment is expected.' }
+};
+
+/* ═══════════════════════════════════════
+   RENDER ENTRY POINT
+═══════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => renderDatasets());
+
+function renderDatasets() {
+  currentView = 'datasets';
+  document.querySelectorAll('.v-nav-item').forEach(i => i.classList.remove('active'));
+  document.querySelector('[data-tab="datasets"]').classList.add('active');
+  const sidebar = document.getElementById('v-left-sidebar');
+  if (sidebar) sidebar.style.display = '';
+  document.getElementById('content').innerHTML = datasetsHTML();
+  // Restore previously expanded rows
+  Object.keys(expandedDs).forEach(key => {
+    if (expandedDs[key]) {
+      const panel = document.getElementById('ds-expand-' + key);
+      const btn = document.getElementById('ds-btn-' + key);
+      if (panel) panel.style.display = 'block';
+      if (btn) btn.textContent = '−';
+    }
+  });
+}
+
+function renderDocumentView(key) {
+  currentView = key;
+  document.getElementById('content').innerHTML = documentViewHTML(key);
+}
+
+/* ═══════════════════════════════════════
+   LEFT SIDEBAR NAV
+═══════════════════════════════════════ */
+function selectGroup(el, group) {
+  document.querySelectorAll('.v-left-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  if (group === 'properties') renderDatasets();
+  else toast('Showing ' + group + ' group');
+}
+function selectGroupByName(group) {
+  document.querySelectorAll('.v-left-item').forEach(i => {
+    if (i.textContent.trim().toLowerCase().startsWith(group)) i.classList.add('active');
+    else i.classList.remove('active');
+  });
+  if (group === 'properties') renderDatasets();
+  else toast('Showing ' + group + ' group');
+}
+
+/* ═══════════════════════════════════════
+   RIGHT SIDEBAR TABS
+═══════════════════════════════════════ */
+function switchRsTab(el, panelId) {
+  document.querySelectorAll('.v-rtab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.rs-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(panelId).classList.add('active');
+}
+
+/* ═══════════════════════════════════════
+   JUMP FROM SIDEBAR TO DATASET
+═══════════════════════════════════════ */
+function jumpToDataset(key) {
+  // Field-level items go straight to document view
+  if (key === 'flood' || key === 'tax') { renderDocumentView(key); return; }
+  // Dataset-level items: go to datasets list and expand the row
+  renderDatasets();
+  setTimeout(() => {
+    const panel = document.getElementById('ds-expand-' + key);
+    const btn = document.getElementById('ds-btn-' + key);
+    if (panel && panel.style.display === 'none') {
+      expandedDs[key] = true;
+      panel.style.display = 'block';
+      if (btn) btn.textContent = '−';
+    }
+    const row = document.getElementById('ds-row-' + key);
+    if (row) row.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 50);
+}
+
+/* ═══════════════════════════════════════
+   BORROWER TASKS VIEW
+═══════════════════════════════════════ */
+function renderBorrowerTasksView(newTaskId) {
+  currentView = 'borrower-tasks';
+  document.querySelectorAll('.v-nav-item').forEach(i => i.classList.remove('active'));
+  document.querySelector('[data-tab="borrower-tasks"]').classList.add('active');
+  // Hide dataset-specific left sidebar
+  const sidebar = document.getElementById('v-left-sidebar');
+  if (sidebar) sidebar.style.display = 'none';
+  document.getElementById('content').innerHTML = borrowerTasksHTML(newTaskId);
+  // Auto-expand newly created task
+  if (newTaskId) {
+    setTimeout(() => {
+      const panel = document.getElementById('bt-panel-' + newTaskId);
+      if (panel) panel.style.display = 'block';
+      const row = document.getElementById('bt-row-' + newTaskId);
+      if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 60);
+  }
+}
+
+function toggleBtRow(id) {
+  const panel = document.getElementById('bt-panel-' + id);
+  const arrow = document.getElementById('bt-arrow-' + id);
+  if (!panel) return;
+  const open = panel.style.display !== 'none';
+  panel.style.display = open ? 'none' : 'block';
+  if (arrow) arrow.textContent = open ? '▾' : '▴';
+}
+
+function borrowerTasksHTML(highlightId) {
+  const placeholders = [
+    'Personal Identifying Information (John Smith)',
+    'Pay Valuation Fee',
+    'Enter Escrow or Closing Attorney Contact Information',
+    'Enter Property Access Information',
+    'Enter Hazard Insurance Contact Information',
+    'Upload Assignment Of Contract',
+  ];
+
+  const aiTaskRows = createdBorrowerTasks.map(t => {
+    const isNew = t.id === highlightId;
+    return `
+    <div id="bt-row-${t.id}" style="border-bottom:1px solid var(--g1);background:${isNew ? '#F3F0FF' : 'white'};">
+      <div class="bt-task-row" style="background:transparent;" onclick="toggleBtRow('${t.id}')">
+        <div class="bt-task-icon purple">✦</div>
+        <div class="bt-task-name" style="font-weight:500;">
+          ${t.title}
+          ${isNew ? '<span style="font-size:10px;background:var(--purple-light);color:var(--purple);padding:1px 7px;border-radius:10px;font-weight:700;margin-left:6px;">AI Created · Just now</span>' : `<span style="font-size:10px;color:var(--g4);margin-left:6px;">${t.createdAt}</span>`}
+        </div>
+        <span id="bt-arrow-${t.id}" class="bt-task-expand">▾</span>
+      </div>
+      <div class="bt-task-panel" id="bt-panel-${t.id}" style="display:none;padding:12px 16px;padding-left:46px;">
+        <p style="font-size:12px;color:var(--g7);line-height:1.6;margin-bottom:10px;">${t.detail}</p>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span style="font-size:11px;background:var(--green-light);color:var(--green);padding:3px 10px;border-radius:10px;font-weight:600;">✓ Sent to borrower portal</span>
+          <button class="btn btn-ghost btn-sm" onclick="toast('Opens full task detail view')">View task →</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const placeholderRows = placeholders.map(name => `
+    <div class="bt-task-row" onclick="toast('Opens task: ${name.replace(/'/g,"\\'")}')">
+      <div class="bt-task-icon">!</div>
+      <div class="bt-task-name">${name}</div>
+      <span class="bt-task-expand">▾</span>
+    </div>`).join('');
+
+  const totalCount = createdBorrowerTasks.length + placeholders.length;
+
+  return `
+  <div style="background:white;border:1px solid var(--g2);border-radius:7px;overflow:hidden;margin-bottom:14px;">
+    <div style="padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--g2);">
+      <div style="font-size:15px;font-weight:700;color:var(--g9);">Tasks</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-outline btn-sm" onclick="toast('Clear Pre-UW Review')">Clear Pre-UW Review</button>
+        <button class="btn btn-outline btn-sm" onclick="toast('Request Appraisal')">Request Appraisal</button>
+      </div>
+    </div>
+
+    <div style="padding:10px 16px 8px;border-bottom:1px solid var(--g2);">
+      <div style="font-size:13px;font-weight:700;color:var(--g9);">Required Immediately (${totalCount})</div>
+      <div style="font-size:11px;color:var(--g5);margin-top:2px;">These tasks must be completed before the loan can move to underwriting.</div>
+    </div>
+
+    ${createdBorrowerTasks.length > 0 ? `
+    <div style="background:var(--purple-light);border-bottom:1px solid #D1C4E9;padding:7px 16px;font-size:11px;color:var(--purple);font-weight:600;">
+      ✦ ${createdBorrowerTasks.length} task${createdBorrowerTasks.length > 1 ? 's' : ''} created by AI action
+    </div>` : ''}
+
+    ${aiTaskRows}
+    ${placeholderRows}
+  </div>
+
+  <button class="btn btn-ghost btn-sm" onclick="renderDatasets()" style="color:var(--blue);padding-left:0;">← Back to Datasets</button>`;
+}
+
+/* ═══════════════════════════════════════
+   DOCUMENTS VIEW
+═══════════════════════════════════════ */
+function renderDocumentsView() {
+  currentView = 'documents';
+  document.querySelectorAll('.v-nav-item').forEach(i => i.classList.remove('active'));
+  document.querySelector('[data-tab="documents"]').classList.add('active');
+  const sidebar = document.getElementById('v-left-sidebar');
+  if (sidebar) sidebar.style.display = '';
+  document.getElementById('content').innerHTML = documentsHTML();
+}
+
+function documentsHTML() {
+  const isResolved = resolved['doc-reclassify'], isDismissed = dismissed['doc-reclassify'];
+  return `
+  <div class="doc-header" style="cursor:pointer;" onclick="renderDatasets()">
+    <span class="doc-back">← Back to Datasets</span>
+    <span class="doc-sep">/</span>
+    <span class="doc-title">Documents</span>
+    <span class="doc-sub">149 Meadow Ridge Road</span>
+  </div>
+
+  <div class="ds-section-label">Uploaded Documents</div>
+  <div style="background:white;border:${!isResolved && !isDismissed ? '1px solid #EF9A9A' : '1px solid var(--g2)'};border-radius:7px;overflow:hidden;margin-bottom:12px;">
+    ${!isResolved && !isDismissed ? `
+    <div class="ac-wrap" style="margin:0;border-radius:0;border:none;border-bottom:1px solid #FFCDD2;">
+      <div class="ac-top" style="background:#FFF5F5;">
+        <div class="ac-type-row">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="chip chip-act">↗ Act</span>
+            <span class="chip chip-blocking">🔴 Blocking</span>
+            <span style="font-size:11px;color:var(--g5);">Documents · AI · 1 hr ago</span>
+          </div>
+          <span class="ic-close" onclick="this.closest('.ac-wrap').style.display='none'" title="Close card">×</span>
+        </div>
+        <p class="ac-msg"><strong>W-2 (2023) — Jane Doe</strong> was uploaded under <strong>"Pay Stubs"</strong> but AI detected it is a W-2. Select the correct category to reclassify it.</p>
+        <div class="ac-context">
+          <strong>File:</strong> Jane_Doe_W2_2023.pdf · Uploaded 03/15/2026<br>
+          <strong>Current category:</strong> Pay Stubs
+        </div>
+        <p style="font-size:11px;font-weight:600;color:var(--g7);margin-bottom:8px;">Select correct category:</p>
+        <div class="flag-option" onclick="selectReclassify('Tax Documents › W-2', this)" style="margin-bottom:6px;">
+          <div class="flag-opt-radio" id="rcl-radio-1"></div>
+          <div style="flex:1;">
+            <div class="flag-opt-label">Tax Documents › W-2</div>
+            <div class="flag-opt-sub">Confidence: High · Matches file name and document content</div>
+          </div>
+          <span style="font-size:10px;background:var(--purple-light);color:var(--purple);padding:2px 8px;border-radius:10px;font-weight:700;flex-shrink:0;margin-left:8px;">✦ AI pick</span>
+        </div>
+        <div class="flag-option" onclick="selectReclassify('Income Verification › W-2', this)" style="margin-bottom:6px;">
+          <div class="flag-opt-radio" id="rcl-radio-2"></div>
+          <div>
+            <div class="flag-opt-label">Income Verification › W-2</div>
+            <div class="flag-opt-sub">Confidence: Medium · Alternative income document category</div>
+          </div>
+        </div>
+        <div class="flag-option" onclick="selectReclassify('Borrower Documents › Tax Returns', this)" style="margin-bottom:6px;">
+          <div class="flag-opt-radio" id="rcl-radio-3"></div>
+          <div>
+            <div class="flag-opt-label">Borrower Documents › Tax Returns</div>
+            <div class="flag-opt-sub">Confidence: Low · Less specific match</div>
+          </div>
+        </div>
+        <div class="flag-option" onclick="selectReclassify('other', this)" style="margin-bottom:0;">
+          <div class="flag-opt-radio" id="rcl-radio-4"></div>
+          <div>
+            <div class="flag-opt-label">Other</div>
+            <div class="flag-opt-sub">Manually specify the correct category</div>
+          </div>
+        </div>
+        <div id="rcl-other-box" style="display:none;margin-top:8px;">
+          <input id="rcl-other-input" type="text" placeholder="e.g. Closing Documents › Settlement Statement"
+            style="width:100%;border:1px solid var(--g3);border-radius:5px;padding:7px 10px;font-size:12px;font-family:inherit;color:var(--g8);outline:none;"
+            oninput="onReclassifyOtherInput(this.value)"
+            onfocus="this.style.borderColor='var(--blue)'"
+            onblur="this.style.borderColor='var(--g3)'" />
+        </div>
+      </div>
+      <div class="ac-bottom" id="doc-reclassify-footer">
+        <button class="btn btn-red btn-sm" id="doc-reclassify-btn" onclick="resolveDocReclassify()" disabled>↗ Reclassify Document</button>
+        <span style="font-size:10px;color:var(--g5);margin-left:auto;">Updates document index</span>
+        <button class="btn btn-ghost btn-sm" onclick="showDismiss('doc-reclassify')">— Dismiss</button>
+      </div>
+      <div id="doc-reclassify-dismiss" style="display:none;" class="dismiss-panel">
+        <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">⚠️ This item is <strong>blocking deal progress</strong>. Why are you dismissing it?</p>
+        <div class="reason-pills">
+          <span class="reason-pill" onclick="selectReason('doc-reclassify',this)">Not relevant to this deal</span>
+          <span class="reason-pill" onclick="selectReason('doc-reclassify',this)">Already handled manually</span>
+          <span class="reason-pill" onclick="selectReason('doc-reclassify',this)">AI data is incorrect</span>
+          <span class="reason-pill" onclick="selectReason('doc-reclassify',this)">Other (add note)</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" id="doc-reclassify-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('doc-reclassify','rs-block-2',true)" disabled>Confirm Dismiss</button>
+          <button class="btn btn-ghost btn-sm" onclick="hideDismiss('doc-reclassify')">Cancel</button>
+        </div>
+      </div>
+    </div>` : (isResolved ? `<div style="background:#F1F8E9;border-bottom:1px solid #C8E6C9;padding:10px 14px;font-size:12px;color:var(--green);">✓ Reclassified — moved to ${isResolved}</div>` : '')}
+
+    <div class="field-row ${!isResolved && !isDismissed ? 'flagged-red' : ''}">
+      <span class="field-label">Jane_Doe_W2_2023.pdf</span>
+      <span class="field-val" style="${!isResolved && !isDismissed ? 'color:var(--red);' : ''}">
+        ${!isResolved && !isDismissed ? 'Pay Stubs ⚠ Wrong category' : isResolved ? isResolved + ' ✓' : 'Pay Stubs'}
+      </span>
+      <span style="font-size:11px;color:var(--g5);">Uploaded 03/15/2026</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Declaration_HazardIns.pdf</span>
+      <span class="field-val">Insurance Documents</span>
+      <span style="font-size:11px;color:var(--g5);">Uploaded 03/14/2026</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">FloodCert_149Meadow.pdf</span>
+      <span class="field-val">Flood Certification</span>
+      <span style="font-size:11px;color:var(--g5);">Uploaded 03/12/2026</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">TaxCert_2026.pdf</span>
+      <span class="field-val">Tax Certificate</span>
+      <span style="font-size:11px;color:var(--g5);">Uploaded 03/10/2026</span>
+    </div>
+  </div>`;
+}
+
+let reclassifySelection = null;
+
+function selectReclassify(value, el) {
+  reclassifySelection = value;
+  document.querySelectorAll('#rcl-radio-1,#rcl-radio-2,#rcl-radio-3,#rcl-radio-4').forEach(r => r.classList.remove('sel'));
+  document.querySelectorAll('.flag-option').forEach(o => o.classList.remove('sel'));
+  el.classList.add('sel');
+  const idx = ['Tax Documents › W-2','Income Verification › W-2','Borrower Documents › Tax Returns','other'].indexOf(value) + 1;
+  const radio = document.getElementById('rcl-radio-' + idx);
+  if (radio) radio.classList.add('sel');
+  // Show/hide the Other text box
+  const otherBox = document.getElementById('rcl-other-box');
+  if (otherBox) otherBox.style.display = value === 'other' ? 'block' : 'none';
+  if (value === 'other') {
+    const inp = document.getElementById('rcl-other-input');
+    if (inp) { inp.value = ''; inp.focus(); }
+  }
+  // Only enable button if not "other" (other requires text input)
+  const btn = document.getElementById('doc-reclassify-btn');
+  if (btn) btn.disabled = value === 'other';
+}
+
+function onReclassifyOtherInput(val) {
+  const btn = document.getElementById('doc-reclassify-btn');
+  if (btn) btn.disabled = val.trim().length === 0;
+}
+
+function resolveDocReclassify() {
+  const otherInput = document.getElementById('rcl-other-input');
+  const cat = reclassifySelection === 'other'
+    ? (otherInput && otherInput.value.trim() ? otherInput.value.trim() : 'Custom category')
+    : (reclassifySelection || 'Tax Documents › W-2');
+  resolved['doc-reclassify'] = cat;
+  updateSidebarResolved('rs-block-2');
+  updateBadgeCounts(true, 'doc-reclassify');
+  toast('Document reclassified ✓ — moved to ' + cat);
+  setTimeout(() => renderDocumentsView(), 400);
+}
+
+/* ═══════════════════════════════════════
+   DATASETS VIEW HTML
+═══════════════════════════════════════ */
+function datasetsHTML() {
+  const hasBlocking = !resolved['hazard-review'] && !dismissed['hazard-review'];
+  const bannerHTML = hasBlocking ? blockingBannerHTML() : nonBlockingBannerHTML();
+
+  return `
+  ${bannerHTML}
+
+  <div class="ds-section-label">Required Property Data Tasks</div>
+  <div class="ds-list">
+    ${dsRow('⊘', 'Hazard Insurance', 'blocking', 'hazard', !resolved['hazard-review'] && !dismissed['hazard-review'])}
+    ${dsRow('🕐', 'Flood Certification', 'purple', 'flood', !resolved['flood-verify'] && !dismissed['flood-verify'])}
+    ${dsRow('🕐', 'Tax Certificate', 'purple', 'tax', !resolved['tax-verify'] && !dismissed['tax-verify'])}
+    ${dsRow('🕐', 'Appraisal', 'purple', 'appraisal', !resolved['appraisal-act'] && !dismissed['appraisal-act'])}
+    ${dsRow('🕐', 'Co-Borrower — Jane Doe', 'purple', 'coborrower', !resolved['coborrower-act'] && !dismissed['coborrower-act'])}
+    ${dsRow('🕐', 'Bank Statements — Jane Doe', 'purple', 'bankstmt', !resolved['bankstmt-act'] && !dismissed['bankstmt-act'])}
+    ${dsRow('🕐', 'Gift Letter — John Smith', 'purple', 'giftletter', !resolved['giftletter-act'] && !dismissed['giftletter-act'])}
+    <div class="ds-row"><span style="width:22px;flex-shrink:0;"></span><span class="ds-icon" style="color:var(--g4);">⊘</span><span class="ds-name" style="color:var(--g5);">Title Report</span><span style="font-size:11px;color:var(--green);font-weight:600;margin-left:auto;">✓ Complete</span></div>
+  </div>`;
+}
+
+function dsRow(icon, name, badgeType, key, showBadge) {
+  let badge = '';
+  if (showBadge && badgeType === 'blocking') badge = `<span class="ds-ai-badge red">⚑ 1 blocking</span>`;
+  else if (showBadge && badgeType === 'purple') badge = `<span class="ds-ai-badge">✦ 1</span>`;
+  return `
+  <div class="ds-row" id="ds-row-${key}">
+    <span class="ds-expand-btn" id="ds-btn-${key}" onclick="toggleDsRow('${key}')" title="Expand">+</span>
+    <span class="ds-icon">${icon}</span>
+    <span class="ds-name">${name}</span>
+    ${badge}
+    <span class="ds-open-link ml-auto" onclick="renderDocumentView('${key}')">Open →</span>
+  </div>
+  <div class="ds-expanded-panel" id="ds-expand-${key}" style="display:none;">
+    ${dsExpandedHTML(key)}
+  </div>`;
+}
+
+function toggleDsRow(key) {
+  const panel = document.getElementById('ds-expand-' + key);
+  const btn = document.getElementById('ds-btn-' + key);
+  const open = panel.style.display !== 'none';
+  expandedDs[key] = !open;
+  panel.style.display = open ? 'none' : 'block';
+  btn.textContent = open ? '+' : '−';
+}
+
+function dsExpandedHTML(key) {
+  const configs = {
+    hazard: {
+      docs: [{name:'Declaration.pdf', date:'Uploaded 03/14/2026'}],
+      nextSteps: ['Review coverage vs loan amount ($75K vs $262.5K shortfall)', 'Contact agent to issue updated declaration with higher coverage', 'Re-upload declaration and confirm amount ≥ loan before advance'],
+      aiLevel: 'dataset'
+    },
+    flood: {
+      docs: [{name:'FloodCert_149Meadow.pdf', date:'Uploaded 03/12/2026'}],
+      nextSteps: ['Cross-check Zone AE classification against FEMA flood map', 'Confirm flood insurance requirements are met', 'Verify cert date falls within policy window'],
+      aiLevel: 'field'
+    },
+    tax: {
+      docs: [{name:'TaxCert_2026_149Meadow.pdf', date:'Uploaded 03/10/2026'}],
+      nextSteps: ['Confirm effective date is within 30 days of closing', 'Verify no outstanding tax liens on property', 'Note issuing authority and confirm tax year matches'],
+      aiLevel: 'field'
+    },
+    appraisal: {
+      docs: [{name:'Appraisal_149Meadow_Oct2024.pdf', date:'Uploaded 10/16/2024'}],
+      nextSteps: ['Order updated appraisal — current expires 04/13/2025', 'Confirm appraiser engagement letter sent and logged', 'Track receipt — required before LTV and eligibility decisions'],
+      aiLevel: 'dataset'
+    },
+    coborrower: {
+      docs: [],
+      nextSteps: ['Request 2022 W-2 from Jane Doe via borrower portal', 'Verify income consistency across 2022–2023', 'Update employment verification if status changed between years'],
+      aiLevel: 'dataset'
+    },
+    bankstmt: {
+      docs: [],
+      nextSteps: ['Follow up with borrower for 2-month bank statements', 'Confirm statements cover most recent 60-day window', 'Review for large deposits or unexplained transfers once received'],
+      aiLevel: 'dataset'
+    },
+    giftletter: {
+      docs: [],
+      nextSteps: ['Request signed gift letter from donor confirming funds are a gift', 'Verify donor relationship and gift amount match closing disclosures', 'Confirm no repayment expected — required per agency guidelines'],
+      aiLevel: 'dataset'
+    }
+  };
+
+  const cfg = configs[key];
+  if (!cfg) return '';
+
+  // Documents section
+  const docsHTML = `<div class="ds-exp-section">
+    <div class="ds-exp-label">Documents</div>
+    ${cfg.docs.length > 0
+      ? cfg.docs.map(d => `<div class="ds-doc-item"><span style="font-size:13px;">📄</span><span class="ds-doc-name">${d.name}</span><span class="ds-doc-meta">${d.date}</span></div>`).join('')
+      : '<div style="font-size:12px;color:var(--g4);font-style:italic;">No documents uploaded yet</div>'}
+  </div>`;
+
+  // Next steps section
+  const nextStepsHTML = `<div class="ds-exp-section">
+    <div class="ds-exp-label">UW Next Steps</div>
+    ${cfg.nextSteps.map(s => `<div class="ds-step-item">› ${s}</div>`).join('')}
+  </div>`;
+
+  // AI card section
+  const aiHTML = cfg.aiLevel === 'dataset'
+    ? dsInlineCardHTML(key)
+    : `<div class="ds-field-note"><span style="font-size:14px;">✦</span> AI items are field-level — <span class="ds-open-link" style="margin-left:2px;" onclick="renderDocumentView('${key}')">Open to inspect →</span></div>`;
+
+  return docsHTML + nextStepsHTML + aiHTML;
+}
+
+function dsInlineCardHTML(key) {
+  if (key === 'hazard') {
+    const isResolved = resolved['hazard-review'], isDismissed = dismissed['hazard-review'];
+    if (isResolved) return `<div style="padding:10px 14px;font-size:12px;color:var(--green);">✓ Resolved · Note saved to deal timeline</div>`;
+    if (isDismissed) return `<div style="padding:10px 14px;font-size:12px;color:var(--g4);font-style:italic;">Dismissed · ${dismissed['hazard-review']}</div>`;
+    return `<div style="border-top:1px solid var(--g2);">
+      <div class="ac-wrap" id="card-hazard" style="margin:12px 14px;border-color:#EF9A9A;">
+        <div class="ac-top">
+          <div class="ac-type-row">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="chip chip-review">⚑ Review</span>
+              <span class="chip chip-blocking">🔴 Blocking</span>
+            </div>
+            <span class="ic-close" onclick="closeCard('card-hazard')" title="Close card (item stays active)">×</span>
+          </div>
+          <p class="ac-msg">Hazard insurance coverage (<strong>$75,000</strong>) is below the loan amount (<strong>$262,500</strong>). Vontive policy requires coverage ≥ loan amount. Deal cannot advance until resolved.</p>
+          <div class="ac-context"><strong>Coverage found:</strong> $75,000 · Declaration.pdf · Uploaded 03/14/2026<br><strong>Loan amount:</strong> $262,500 · Closing Costs dataset<br><strong>Shortfall:</strong> $187,500 · Policy: Coverage must equal or exceed loan amount</div>
+          <div style="margin-top:10px;">
+            <p class="review-note-label">How did you resolve this? <span class="review-note-req">(required)</span></p>
+            <textarea class="review-note" id="hazard-note" placeholder="Describe how you resolved this issue…" oninput="checkNote('hazard-note','hazard-resolve-btn')"></textarea>
+          </div>
+        </div>
+        <div class="ac-bottom" id="hazard-footer">
+          <button class="btn btn-orange btn-sm" id="hazard-resolve-btn" onclick="resolveReview('hazard','rs-block-1')" disabled>✓ Resolve</button>
+          <button class="btn btn-ghost btn-sm ml-auto" onclick="showDismiss('hazard')">— Dismiss</button>
+        </div>
+        <div id="hazard-dismiss" style="display:none;" class="dismiss-panel">
+          <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">⚠️ This item is <strong>blocking deal progress</strong>. Why are you dismissing it?</p>
+          <div class="reason-pills">
+            <span class="reason-pill" onclick="selectReason('hazard',this)">Not relevant to this deal</span>
+            <span class="reason-pill" onclick="selectReason('hazard',this)">Already handled manually</span>
+            <span class="reason-pill" onclick="selectReason('hazard',this)">AI data is incorrect</span>
+            <span class="reason-pill" onclick="selectReason('hazard',this)">Other (add note)</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" id="hazard-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('hazard','rs-block-1',true)" disabled>Confirm Dismiss</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideDismiss('hazard')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+  if (key === 'appraisal') {
+    const isResolved = resolved['appraisal-act'], isDismissed = dismissed['appraisal-act'];
+    if (isResolved) return `<div style="padding:10px 14px;font-size:12px;color:var(--green);">✈ Email sent — logged to deal timeline ✓</div>`;
+    if (isDismissed) return `<div style="padding:10px 14px;font-size:12px;color:var(--g4);font-style:italic;">Dismissed · ${dismissed['appraisal-act']}</div>`;
+    return `<div style="border-top:1px solid var(--g2);">
+      <div class="ds-act-card" id="appraisal-ds-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="chip chip-act" style="font-size:10px;padding:2px 7px;">↗ Act</span>
+            <span style="font-size:10px;color:var(--g5);">Dataset action · AI · 2 hrs ago</span>
+          </div>
+          <span class="ic-close" onclick="document.getElementById('appraisal-ds-card').style.display='none'" title="Close card">×</span>
+        </div>
+        <p class="msg">Order an updated appraisal — the current report (dated <strong>10/15/2024</strong>) expires before the expected closing date of <strong>04/01/2025</strong>. Policy requires appraisals within 180 days of closing.</p>
+        <div style="border:1px solid #D8D0FF;border-radius:5px;overflow:hidden;margin-bottom:10px;">
+          <div style="background:white;padding:7px 10px;font-size:11px;border-bottom:1px solid #D8D0FF;">
+            <div class="email-field"><span class="lbl">To:</span> appraisals@abcappraisals.com</div>
+            <div class="email-field"><span class="lbl">Subject:</span> Updated Appraisal Request — 149 Meadow Ridge Road, Addison PA</div>
+          </div>
+          <textarea style="width:100%;min-height:90px;border:none;outline:none;padding:9px 10px;font-size:12px;font-family:inherit;color:var(--g7);line-height:1.6;resize:vertical;background:var(--g0);">Hi team,
+
+I'm following up to request an updated appraisal for the above property. The current report (dated 10/15/2024) will expire before our expected closing date of 04/01/2025. Please advise on availability and estimated turnaround time.
+
+Thank you.</textarea>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;" id="appraisal-footer">
+          <button class="btn btn-primary btn-sm" onclick="resolveAct('appraisal','rs-proj-1','Email sent ✓')">✈ Send Email</button>
+          <span style="font-size:10px;color:var(--g5);margin-left:auto;">Logged to deal timeline</span>
+          <button class="btn btn-ghost btn-sm" onclick="showDismiss('appraisal')">— Dismiss</button>
+        </div>
+        <div id="appraisal-dismiss" style="display:none;" class="dismiss-panel">
+          <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">Why doesn't this action item apply?</p>
+          <div class="reason-pills">
+            <span class="reason-pill" onclick="selectReason('appraisal',this)">Not relevant to this deal</span>
+            <span class="reason-pill" onclick="selectReason('appraisal',this)">Already handled manually</span>
+            <span class="reason-pill" onclick="selectReason('appraisal',this)">AI data is incorrect</span>
+            <span class="reason-pill" onclick="selectReason('appraisal',this)">Other (add note)</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" id="appraisal-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('appraisal','rs-proj-1',false)" disabled>Confirm Dismiss</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideDismiss('appraisal')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+  if (key === 'coborrower') {
+    const isResolved = resolved['coborrower-act'], isDismissed = dismissed['coborrower-act'];
+    if (isResolved) return `<div style="padding:10px 14px;font-size:12px;color:var(--green);">✓ Borrower Task created — visible in Borrower Tasks tab ✓</div>`;
+    if (isDismissed) return `<div style="padding:10px 14px;font-size:12px;color:var(--g4);font-style:italic;">Dismissed · ${dismissed['coborrower-act']}</div>`;
+    return `<div style="border-top:1px solid var(--g2);">
+      <div class="ds-act-card blocking" id="coborrower-ds-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <span class="chip chip-act" style="font-size:10px;padding:2px 7px;">↗ Act</span>
+            <span class="chip chip-blocking" style="font-size:10px;padding:2px 7px;">🔴 Blocking</span>
+            <span style="font-size:10px;color:var(--g5);">Co-Borrower dataset · AI</span>
+          </div>
+          <span class="ic-close" onclick="document.getElementById('coborrower-ds-card').style.display='none'" title="Close card">×</span>
+        </div>
+        <p class="msg">Request <strong>2022 and 2023 W-2s for Jane Doe</strong>. Only the 2023 W-2 is on file. Two years are required to verify income consistency per Vontive policy.</p>
+        <div style="background:white;border:1px solid #FFCDD2;border-radius:5px;padding:8px 10px;font-size:11px;color:var(--g6);margin-bottom:10px;">
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px;">
+            <span style="font-size:10px;background:#E8F5E9;color:var(--green);padding:2px 7px;border-radius:10px;font-weight:600;">→ Creates Borrower Task</span>
+            <span style="color:var(--g5);">Borrower portal message pre-drafted</span>
+          </div>
+          <div style="color:var(--g7);line-height:1.5;"><strong>To borrower:</strong> "Hi Jane, to complete your loan file we need your W-2 for tax year 2022…" <span style="color:var(--purple);cursor:pointer;" onclick="toast('Full message expanded')">Show full message ▾</span></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;" id="coborrower-footer">
+          <button class="btn btn-red btn-sm" onclick="resolveAct('coborrower','rs-bt-1','Borrower Task created ✓')">Create Borrower Task</button>
+          <button class="btn btn-outline btn-sm" onclick="toast('Edit message — opens compose view')">✎ Edit message</button>
+          <span style="font-size:10px;color:var(--g5);margin-left:auto;">Opens Borrower Tasks tab</span>
+          <button class="btn btn-ghost btn-sm" onclick="showDismiss('coborrower')">— Dismiss</button>
+        </div>
+        <div id="coborrower-dismiss" style="display:none;" class="dismiss-panel">
+          <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">⚠️ This item is <strong>blocking deal progress</strong>. Why are you dismissing it?</p>
+          <div class="reason-pills">
+            <span class="reason-pill" onclick="selectReason('coborrower',this)">Not relevant to this deal</span>
+            <span class="reason-pill" onclick="selectReason('coborrower',this)">Already handled manually</span>
+            <span class="reason-pill" onclick="selectReason('coborrower',this)">AI data is incorrect</span>
+            <span class="reason-pill" onclick="selectReason('coborrower',this)">Other (add note)</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" id="coborrower-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('coborrower','rs-bt-1',true)" disabled>Confirm Dismiss</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideDismiss('coborrower')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+  if (key === 'bankstmt') {
+    const isResolved = resolved['bankstmt-act'], isDismissed = dismissed['bankstmt-act'];
+    if (isResolved) return `<div style="padding:10px 14px;font-size:12px;color:var(--green);">✉ Follow-up sent — logged to deal timeline ✓</div>`;
+    if (isDismissed) return `<div style="padding:10px 14px;font-size:12px;color:var(--g4);font-style:italic;">Dismissed · ${dismissed['bankstmt-act']}</div>`;
+    return `<div style="border-top:1px solid var(--g2);">
+      <div class="ds-act-card" id="bankstmt-ds-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="chip chip-act" style="font-size:10px;padding:2px 7px;">↗ Act</span>
+            <span style="font-size:10px;color:var(--g5);">Dataset action · AI · 30 min ago</span>
+          </div>
+          <span class="ic-close" onclick="document.getElementById('bankstmt-ds-card').style.display='none'" title="Close card">×</span>
+        </div>
+        <p class="msg">Only <strong>1 month of bank statements</strong> is on file for Jane Doe. Vontive policy requires 2 consecutive months. Send a follow-up to request the missing statement.</p>
+        <div style="border:1px solid #D8D0FF;border-radius:5px;overflow:hidden;margin-bottom:10px;">
+          <div style="background:white;padding:7px 10px;font-size:11px;border-bottom:1px solid #D8D0FF;">
+            <div class="email-field"><span class="lbl">To:</span> Jane Doe (Borrower Portal)</div>
+            <div class="email-field"><span class="lbl">Re:</span> Bank Statements — Additional Month Required</div>
+          </div>
+          <textarea style="width:100%;min-height:80px;border:none;outline:none;padding:9px 10px;font-size:12px;font-family:inherit;color:var(--g7);line-height:1.6;resize:vertical;background:var(--g0);">Hi Jane,
+
+We have your bank statement for March 2026 on file, but we also need February 2026 to complete your loan file. Please upload your most recent 2 months of statements at your earliest convenience.
+
+Thank you.</textarea>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;" id="bankstmt-footer">
+          <button class="btn btn-primary btn-sm" onclick="resolveAct('bankstmt','rs-bt-2','Follow-up sent ✓')">✉ Send Follow-up</button>
+          <span style="font-size:10px;color:var(--g5);margin-left:auto;">Logged to deal timeline</span>
+          <button class="btn btn-ghost btn-sm" onclick="showDismiss('bankstmt')">— Dismiss</button>
+        </div>
+        <div id="bankstmt-dismiss" style="display:none;" class="dismiss-panel">
+          <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">Why doesn't this action item apply?</p>
+          <div class="reason-pills">
+            <span class="reason-pill" onclick="selectReason('bankstmt',this)">Not relevant to this deal</span>
+            <span class="reason-pill" onclick="selectReason('bankstmt',this)">Already handled manually</span>
+            <span class="reason-pill" onclick="selectReason('bankstmt',this)">AI data is incorrect</span>
+            <span class="reason-pill" onclick="selectReason('bankstmt',this)">Other (add note)</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" id="bankstmt-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('bankstmt','rs-bt-2',false)" disabled>Confirm Dismiss</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideDismiss('bankstmt')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+  if (key === 'giftletter') {
+    const isResolved = resolved['giftletter-act'], isDismissed = dismissed['giftletter-act'];
+    if (isResolved) return `<div style="padding:10px 14px;font-size:12px;color:var(--green);">✓ Borrower Task created — visible in Borrower Tasks tab ✓</div>`;
+    if (isDismissed) return `<div style="padding:10px 14px;font-size:12px;color:var(--g4);font-style:italic;">Dismissed · ${dismissed['giftletter-act']}</div>`;
+    return `<div style="border-top:1px solid var(--g2);">
+      <div class="ds-act-card" id="giftletter-ds-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="chip chip-act" style="font-size:10px;padding:2px 7px;">↗ Act</span>
+            <span style="font-size:10px;color:var(--g5);">Dataset action · AI · 45 min ago</span>
+          </div>
+          <span class="ic-close" onclick="document.getElementById('giftletter-ds-card').style.display='none'" title="Close card">×</span>
+        </div>
+        <p class="msg">A <strong>$40,000 gift</strong> is listed as part of John Smith's down payment, but no gift letter is on file. Agency guidelines require a signed letter from the donor confirming the funds are a gift and not a loan.</p>
+        <div style="background:white;border:1px solid #D8D0FF;border-radius:5px;padding:8px 10px;font-size:11px;margin-bottom:10px;">
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px;">
+            <span style="font-size:10px;background:#E8F5E9;color:var(--green);padding:2px 7px;border-radius:10px;font-weight:600;">→ Creates Borrower Task</span>
+            <span style="color:var(--g5);">Portal message pre-drafted</span>
+          </div>
+          <div style="color:var(--g7);line-height:1.5;"><strong>To borrower:</strong> "Hi John, we need a signed gift letter from your donor confirming the $40,000 gift toward your down payment. The letter must state no repayment is expected. Please upload via the portal." <span style="color:var(--purple);cursor:pointer;" onclick="toast('Full message expanded')">Show full message ▾</span></div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;" id="giftletter-footer">
+          <button class="btn btn-primary btn-sm" onclick="resolveAct('giftletter','rs-part-1','Borrower Task created ✓')">Create Borrower Task</button>
+          <button class="btn btn-outline btn-sm" onclick="toast('Edit message — opens compose view')">✎ Edit message</button>
+          <span style="font-size:10px;color:var(--g5);margin-left:auto;">Opens Borrower Tasks tab</span>
+          <button class="btn btn-ghost btn-sm" onclick="showDismiss('giftletter')">— Dismiss</button>
+        </div>
+        <div id="giftletter-dismiss" style="display:none;" class="dismiss-panel">
+          <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">Why doesn't this action item apply?</p>
+          <div class="reason-pills">
+            <span class="reason-pill" onclick="selectReason('giftletter',this)">Not relevant to this deal</span>
+            <span class="reason-pill" onclick="selectReason('giftletter',this)">Already handled manually</span>
+            <span class="reason-pill" onclick="selectReason('giftletter',this)">AI data is incorrect</span>
+            <span class="reason-pill" onclick="selectReason('giftletter',this)">Other (add note)</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" id="giftletter-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('giftletter','rs-part-1',false)" disabled>Confirm Dismiss</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideDismiss('giftletter')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+  return '';
+}
+
+function toggleBlockingBanner() {
+  const body = document.getElementById('blocking-banner-body');
+  const btn = document.getElementById('blocking-banner-btn');
+  const open = body.style.display !== 'none';
+  body.style.display = open ? 'none' : 'block';
+  btn.textContent = open ? 'Expand ▾' : 'Collapse ▴';
+}
+
+function blockingBannerHTML() {
+  return `<div class="ai-banner-section" style="border:1px solid #EF9A9A;">
+    <div class="ai-banner-red-head" style="cursor:pointer;" onclick="toggleBlockingBanner()">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div style="width:28px;height:28px;background:rgba(255,255,255,.18);border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-size:15px;flex-shrink:0;">⚑</div>
+        <div>
+          <div class="title">4 AI actions in Properties group</div>
+          <div class="sub">⚑ 1 review (blocking: compliance gate) · 2 verify · 1 act — deal cannot advance until resolved</div>
+        </div>
+      </div>
+      <span class="btn btn-outline btn-sm" id="blocking-banner-btn" style="background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.3);color:white;white-space:nowrap;" onclick="event.stopPropagation();toggleBlockingBanner()">Collapse ▴</span>
+    </div>
+    <div class="ai-banner-red-body" id="blocking-banner-body">
+      <div class="ai-banner-sub-label red">⚑ Blocking</div>
+      <div class="banner-item blocking">
+        <div class="banner-item-row">
+          <div class="ai-item-dot dot-block"></div>
+          <div class="ai-item-text">
+            <div class="ai-item-title">Hazard insurance coverage ($75K) is below loan amount ($262.5K)</div>
+            <div class="ai-item-meta"><span class="chip chip-review" style="font-size:9px;padding:1px 5px;">⚑ Review</span><span class="ai-item-loc" onclick="renderDocumentView('hazard')">Hazard Insurance dataset</span></div>
+          </div>
+          <span class="btn-xs btn-red-xs ml-auto" onclick="renderDocumentView('hazard')" style="flex-shrink:0;">Resolve →</span>
+        </div>
+      </div>
+      <div class="ai-banner-divider"><div class="ai-banner-divider-line"></div><div class="ai-banner-divider-txt">Non-blocking (3)</div><div class="ai-banner-divider-line"></div></div>
+      <div class="banner-item">
+        <div class="banner-item-row">
+          <div class="ai-item-dot dot-v"></div>
+          <div class="ai-item-text">
+            <div class="ai-item-title">Confirm flood zone classification matches flood cert on file</div>
+            <div class="ai-item-meta"><span class="chip chip-verify" style="font-size:9px;padding:1px 5px;">Verify</span><span>Flood Certification</span></div>
+          </div>
+          <span class="btn-xs btn-outline-xs ml-auto" onclick="renderDocumentView('flood')" style="flex-shrink:0;">Go →</span>
+        </div>
+      </div>
+      <div class="banner-item">
+        <div class="banner-item-row">
+          <div class="ai-item-dot dot-v"></div>
+          <div class="ai-item-text">
+            <div class="ai-item-title">Verify effective date of tax certificate is within 30 days</div>
+            <div class="ai-item-meta"><span class="chip chip-verify" style="font-size:9px;padding:1px 5px;">Verify</span><span>Tax Certificate</span></div>
+          </div>
+          <span class="btn-xs btn-outline-xs ml-auto" onclick="renderDocumentView('tax')" style="flex-shrink:0;">Go →</span>
+        </div>
+      </div>
+      <div class="banner-item" style="margin-bottom:0;">
+        <div class="banner-item-row">
+          <div class="ai-item-dot dot-a"></div>
+          <div class="ai-item-text">
+            <div class="ai-item-title">Order updated appraisal — current one expires before closing date</div>
+            <div class="ai-item-meta"><span class="chip chip-act" style="font-size:9px;padding:1px 5px;">Act</span><span>Appraisal</span></div>
+          </div>
+          <span class="btn-xs btn-outline-xs ml-auto" onclick="renderDocumentView('appraisal')" style="flex-shrink:0;">Go →</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function nonBlockingBannerHTML() {
+  return `<div class="ai-banner-section ai-banner-purple" id="nb-banner">
+    <div class="ai-banner-row" onclick="toggleNbBanner()">
+      <div class="ai-banner-left">
+        <div class="ai-banner-icon">✦</div>
+        <div class="ai-banner-txt">
+          <h4>3 AI actions in Properties group</h4>
+          <p>2 verify · 1 act · all non-blocking</p>
+        </div>
+      </div>
+      <span class="btn btn-outline btn-sm" id="nb-banner-btn">Expand ▾</span>
+    </div>
+    <div id="nb-banner-detail" style="display:none;padding:10px 12px;background:rgba(255,255,255,.5);">
+      <div class="banner-item">
+        <div class="banner-item-row">
+          <div class="ai-item-dot dot-v"></div>
+          <div class="ai-item-text"><div class="ai-item-title">Confirm flood zone classification matches flood cert on file</div>
+          <div class="ai-item-meta"><span class="chip chip-verify" style="font-size:9px;padding:1px 5px;">Verify</span><span>Flood Certification</span></div></div>
+          <span class="btn-xs btn-outline-xs ml-auto" onclick="renderDocumentView('flood')" style="flex-shrink:0;">Go →</span>
+        </div>
+      </div>
+      <div class="banner-item">
+        <div class="banner-item-row">
+          <div class="ai-item-dot dot-v"></div>
+          <div class="ai-item-text"><div class="ai-item-title">Verify effective date of tax certificate is within 30 days</div>
+          <div class="ai-item-meta"><span class="chip chip-verify" style="font-size:9px;padding:1px 5px;">Verify</span><span>Tax Certificate</span></div></div>
+          <span class="btn-xs btn-outline-xs ml-auto" onclick="renderDocumentView('tax')" style="flex-shrink:0;">Go →</span>
+        </div>
+      </div>
+      <div class="banner-item" style="margin-bottom:0;">
+        <div class="banner-item-row">
+          <div class="ai-item-dot dot-a"></div>
+          <div class="ai-item-text"><div class="ai-item-title">Order updated appraisal — current expires before close</div>
+          <div class="ai-item-meta"><span class="chip chip-act" style="font-size:9px;padding:1px 5px;">Act</span><span>Appraisal</span></div></div>
+          <span class="btn-xs btn-outline-xs ml-auto" onclick="renderDocumentView('appraisal')" style="flex-shrink:0;">Go →</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function toggleNbBanner() {
+  const det = document.getElementById('nb-banner-detail');
+  const btn = document.getElementById('nb-banner-btn');
+  const open = det.style.display !== 'none';
+  det.style.display = open ? 'none' : 'block';
+  btn.textContent = open ? 'Expand ▾' : 'Collapse ▴';
+}
+
+/* ═══════════════════════════════════════
+   DOCUMENT VIEWS
+═══════════════════════════════════════ */
+const datasets = {
+  'hazard': {
+    title: 'Hazard Insurance',
+    dsLabel: 'Properties group · Hazard Insurance dataset',
+    badge: '<span class="ds-ai-badge red">⚑ 1 blocking</span>',
+    render: renderHazardDoc
+  },
+  'flood': {
+    title: 'Flood Certification',
+    dsLabel: 'Properties group · Flood Certification dataset',
+    badge: '<span class="ds-ai-badge">✦ 1 AI action</span>',
+    render: renderFloodDoc
+  },
+  'tax': {
+    title: 'Tax Certificate',
+    dsLabel: 'Properties group · Tax Certificate dataset',
+    badge: '<span class="ds-ai-badge">✦ 1 AI action</span>',
+    render: renderTaxDoc
+  },
+  'appraisal': {
+    title: 'Appraisal',
+    dsLabel: 'Properties group · Appraisal dataset',
+    badge: '<span class="ds-ai-badge">✦ 1 AI action</span>',
+    render: renderAppraisalDoc
+  },
+  'coborrower': {
+    title: 'Co-Borrower — Jane Doe',
+    dsLabel: 'Participants group · Co-Borrower dataset',
+    badge: '<span class="ds-ai-badge red">🔴 1 blocking</span>',
+    render: renderCoBorrowerDoc
+  }
+};
+
+function documentViewHTML(key) {
+  const ds = datasets[key];
+  if (!ds) return '<p>Not found</p>';
+  return `
+  <div class="doc-header">
+    <span class="doc-back" onclick="renderDatasets()">← Properties</span>
+    <span class="doc-sep">/</span>
+    <span class="doc-title">${ds.title}</span>
+    <span class="doc-sub">${ds.dsLabel}</span>
+  </div>
+  ${ds.render()}`;
+}
+
+/* ── Hazard Insurance: Review card (field-level) ── */
+function renderHazardDoc() {
+  const isResolved = resolved['hazard-review'];
+  const isDismissed = dismissed['hazard-review'];
+  return `
+  <div class="field-card">
+    <div class="field-card-header">
+      <h4>Hazard Insurance</h4>
+      ${!isResolved && !isDismissed ? '<span class="ds-ai-badge red">⚑ 1 blocking</span>' : '<span style="font-size:11px;color:var(--green);font-weight:600;">' + (isResolved ? '✓ Resolved' : 'Dismissed') + '</span>'}
+    </div>
+
+    ${/* Review card - appears above fields as it references the coverage field */ ''}
+    ${!isResolved && !isDismissed ? `
+    <div style="padding:0 14px 0;">
+      <div class="ac-wrap" id="card-hazard" style="margin:12px 0;">
+        <div class="ac-top">
+          <div class="ac-type-row">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="chip chip-review">⚑ Review</span>
+              <span class="chip chip-blocking">🔴 Blocking</span>
+              <span style="font-size:11px;color:var(--g5);">Hazard Insurance · AI</span>
+            </div>
+            <span class="ic-close" onclick="closeCard('card-hazard')" title="Close card (item stays active)">×</span>
+          </div>
+          <p class="ac-msg">Hazard insurance coverage (<strong>$75,000</strong>) is below the loan amount (<strong>$262,500</strong>). Vontive policy requires coverage ≥ loan amount. This deal cannot advance until resolved.</p>
+          <div class="ac-context">
+            <strong>Coverage found:</strong> $75,000 · Declaration.pdf · Uploaded 03/14/2026<br>
+            <strong>Loan amount:</strong> $262,500 · Closing Costs dataset<br>
+            <strong>Shortfall:</strong> $187,500 · Policy: Coverage must equal or exceed loan amount
+          </div>
+          <div style="margin-top:10px;">
+            <p class="review-note-label">How did you resolve this? <span class="review-note-req">(required to resolve)</span></p>
+            <textarea class="review-note" id="hazard-note" placeholder="Describe how you resolved this issue…" oninput="checkNote('hazard-note','hazard-resolve-btn')"></textarea>
+          </div>
+        </div>
+        <div class="ac-bottom" id="hazard-footer">
+          <button class="btn btn-orange btn-sm" id="hazard-resolve-btn" onclick="resolveReview('hazard','rs-block-1')" disabled>✓ Resolve</button>
+          <button class="btn btn-ghost btn-sm ml-auto" onclick="showDismiss('hazard')">— Dismiss</button>
+        </div>
+        <div id="hazard-dismiss" style="display:none;" class="dismiss-panel">
+          <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">⚠️ This item is <strong>blocking deal progress</strong>. Why are you dismissing it?</p>
+          <div class="reason-pills">
+            <span class="reason-pill" onclick="selectReason('hazard',this)">Not relevant to this deal</span>
+            <span class="reason-pill" onclick="selectReason('hazard',this)">Already handled manually</span>
+            <span class="reason-pill" onclick="selectReason('hazard',this)">AI data is incorrect</span>
+            <span class="reason-pill" onclick="selectReason('hazard',this)">Other (add note)</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" id="hazard-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('hazard','rs-block-1',true)" disabled>Confirm Dismiss</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideDismiss('hazard')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    ` : (isResolved ? `<div class="resolved-card" style="background:#F1F8E9;border-top:1px solid #C8E6C9;"><span style="font-size:12px;color:var(--green);">✓ Resolved · Note saved to deal timeline</span></div>` : '')}
+
+    <div class="field-row ${isResolved || isDismissed ? '' : 'flagged-red'}">
+      <span class="field-label">Coverage Amount</span>
+      <span class="field-val" style="${!isResolved && !isDismissed ? 'color:var(--red);font-weight:700;' : ''}">$75,000</span>
+      ${!isResolved && !isDismissed ? '<span style="font-size:11px;color:var(--red);font-weight:600;">⚑ Below loan amount</span>' : (isResolved ? '<span class="resolved-inline">Condition created ✓</span>' : '')}
+    </div>
+    <div class="field-row">
+      <span class="field-label">Policy Number</span>
+      <span class="field-val">HDI-129384</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Insurance Provider</span>
+      <span class="field-val">State Farm</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Annual Premium</span>
+      <span class="field-val">$1,200 / yr</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Policy Expiration</span>
+      <span class="field-val">09/01/2026</span>
+    </div>
+  </div>`;
+}
+
+/* ── Flood Certification: Verify (field-level inline card) ── */
+function renderFloodDoc() {
+  const isResolved = resolved['flood-verify'];
+  const isDismissed = dismissed['flood-verify'];
+  return `
+  <div class="field-card">
+    <div class="field-card-header">
+      <h4>Flood Certification</h4>
+      ${!isResolved && !isDismissed ? '<span class="ds-ai-badge">✦ 1 AI action</span>' : '<span style="font-size:11px;color:var(--green);font-weight:600;">' + (isResolved ? '✓ Resolved' : 'Dismissed') + '</span>'}
+    </div>
+
+    <div class="field-row ${!isResolved && !isDismissed ? 'flagged' : ''}">
+      <span class="field-label">Flood Zone Classification</span>
+      <span class="field-val">Zone AE</span>
+      ${!isResolved && !isDismissed
+        ? `<span class="field-flag" onclick="expandFieldCard('flood-card')">✦ Verify ▾</span>`
+        : isResolved ? `<span class="resolved-inline">Confirmed ✓</span>` : ``}
+    </div>
+    ${!isResolved && !isDismissed ? `
+    <div id="flood-card" style="display:none;">
+      <div class="inline-card" id="ic-flood">
+        <div class="inline-card-head">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="chip chip-verify">✓ Verify</span>
+            <span style="font-size:11px;color:var(--g5);">AI · 1 hr ago</span>
+          </div>
+          <span class="ic-close" onclick="collapseFieldCard('flood-card')" title="Close card (item stays active)">×</span>
+        </div>
+        <div class="inline-card-body">
+          <p>Confirm the flood zone classification listed here (<strong>Zone AE</strong>) matches what appears on the flood certification on file. Certificates can sometimes list a different zone than what's recorded in the dataset.</p>
+        </div>
+        <div class="inline-card-footer" id="flood-footer">
+          <button class="btn btn-green btn-sm" onclick="resolveVerify('flood','rs-prop-1','Flood zone confirmed ✓')">✓ Confirm</button>
+          <button class="btn btn-outline btn-sm" onclick="showFlagPicker('flood')">⚑ Flag Issue</button>
+          <button class="btn btn-ghost btn-sm ml-auto" onclick="showDismiss('flood')">— Dismiss</button>
+        </div>
+        <div id="flood-flag" style="display:none;" class="flag-picker">
+          <p style="font-size:11px;font-weight:600;color:var(--g7);margin-bottom:10px;">How do you want to handle this issue?</p>
+          ${flagOptions('flood')}
+          <textarea class="flag-note" id="flood-flag-note" placeholder="Describe the issue…"></textarea>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-red btn-sm" id="flood-flag-cta" onclick="submitFlag('flood','rs-prop-1')" disabled>Create Condition →</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideFlagPicker('flood')">← Back</button>
+          </div>
+        </div>
+        <div id="flood-dismiss" style="display:none;" class="dismiss-panel">
+          <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">Why doesn't this action item apply?</p>
+          <div class="reason-pills">
+            <span class="reason-pill" onclick="selectReason('flood',this)">Not relevant to this deal</span>
+            <span class="reason-pill" onclick="selectReason('flood',this)">Already handled manually</span>
+            <span class="reason-pill" onclick="selectReason('flood',this)">AI data is incorrect</span>
+            <span class="reason-pill" onclick="selectReason('flood',this)">Other (add note)</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" id="flood-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('flood','rs-prop-1',false)" disabled>Confirm Dismiss</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideDismiss('flood')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>` : ''}
+
+    <div class="field-row">
+      <span class="field-label">Certificate Date</span>
+      <span class="field-val">01/15/2025</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Certification Company</span>
+      <span class="field-val">National Flood Services</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">FIRM Panel</span>
+      <span class="field-val">06059C0155H</span>
+    </div>
+  </div>`;
+}
+
+/* ── Tax Certificate: Verify (field-level) ── */
+function renderTaxDoc() {
+  const isResolved = resolved['tax-verify'];
+  const isDismissed = dismissed['tax-verify'];
+  return `
+  <div class="field-card">
+    <div class="field-card-header">
+      <h4>Tax Certificate</h4>
+      ${!isResolved && !isDismissed ? '<span class="ds-ai-badge">✦ 1 AI action</span>' : '<span style="font-size:11px;color:var(--green);font-weight:600;">' + (isResolved ? '✓ Resolved' : 'Dismissed') + '</span>'}
+    </div>
+
+    <div class="field-row ${!isResolved && !isDismissed ? 'flagged' : ''}">
+      <span class="field-label">Certificate Effective Date</span>
+      <span class="field-val">02/10/2026</span>
+      ${!isResolved && !isDismissed
+        ? `<span class="field-flag" onclick="expandFieldCard('tax-card')">✦ Verify ▾</span>`
+        : isResolved ? `<span class="resolved-inline">Verified ✓</span>` : ``}
+    </div>
+    ${!isResolved && !isDismissed ? `
+    <div id="tax-card" style="display:none;">
+      <div class="inline-card" id="ic-tax">
+        <div class="inline-card-head">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="chip chip-verify">✓ Verify</span>
+            <span style="font-size:11px;color:var(--g5);">AI · 3 hrs ago</span>
+          </div>
+          <span class="ic-close" onclick="collapseFieldCard('tax-card')" title="Close card (item stays active)">×</span>
+        </div>
+        <div class="inline-card-body">
+          <p>Confirm the tax certificate effective date (<strong>02/10/2026</strong>) is within 30 days of today. Expected close is 04/01/2026 — the certificate is <strong>50 days old</strong> and may need renewal before closing.</p>
+        </div>
+        <div class="inline-card-footer" id="tax-footer">
+          <button class="btn btn-green btn-sm" onclick="resolveVerify('tax','rs-prop-2','Tax cert verified ✓')">✓ Confirm</button>
+          <button class="btn btn-outline btn-sm" onclick="showFlagPicker('tax')">⚑ Flag Issue</button>
+          <button class="btn btn-ghost btn-sm ml-auto" onclick="showDismiss('tax')">— Dismiss</button>
+        </div>
+        <div id="tax-flag" style="display:none;" class="flag-picker">
+          <p style="font-size:11px;font-weight:600;color:var(--g7);margin-bottom:10px;">How do you want to handle this issue?</p>
+          ${flagOptions('tax')}
+          <textarea class="flag-note" id="tax-flag-note" placeholder="Describe the issue…"></textarea>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-red btn-sm" id="tax-flag-cta" onclick="submitFlag('tax','rs-prop-2')" disabled>Create Condition →</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideFlagPicker('tax')">← Back</button>
+          </div>
+        </div>
+        <div id="tax-dismiss" style="display:none;" class="dismiss-panel">
+          <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">Why doesn't this action item apply?</p>
+          <div class="reason-pills">
+            <span class="reason-pill" onclick="selectReason('tax',this)">Not relevant to this deal</span>
+            <span class="reason-pill" onclick="selectReason('tax',this)">Already handled manually</span>
+            <span class="reason-pill" onclick="selectReason('tax',this)">AI data is incorrect</span>
+            <span class="reason-pill" onclick="selectReason('tax',this)">Other (add note)</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm" id="tax-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('tax','rs-prop-2',false)" disabled>Confirm Dismiss</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideDismiss('tax')">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>` : ''}
+
+    <div class="field-row">
+      <span class="field-label">Tax Year</span>
+      <span class="field-val">2025</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Issuing Authority</span>
+      <span class="field-val">Los Angeles County</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Outstanding Taxes</span>
+      <span class="field-val">$0</span>
+    </div>
+  </div>`;
+}
+
+/* ── Appraisal: Act card (dataset-level, Send Email) ── */
+function renderAppraisalDoc() {
+  const isResolved = resolved['appraisal-act'];
+  const isDismissed = dismissed['appraisal-act'];
+  return `
+  <div class="field-card">
+    <div class="field-card-header">
+      <h4>Appraisal</h4>
+      ${!isResolved && !isDismissed ? '<span class="ds-ai-badge">✦ 1 AI action</span>' : '<span style="font-size:11px;color:var(--green);font-weight:600;">' + (isResolved ? '✓ Resolved' : 'Dismissed') + '</span>'}
+    </div>
+
+    ${!isResolved && !isDismissed ? `
+    <!-- Dataset-level Act card — pinned above fields -->
+    <div class="ds-act-card" id="appraisal-ds-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="chip chip-act" style="font-size:10px;padding:2px 7px;">↗ Act</span>
+          <span style="font-size:10px;color:var(--g5);">Dataset action · AI · 2 hrs ago</span>
+        </div>
+        <span class="ic-close" onclick="document.getElementById('appraisal-ds-card').style.display='none'" title="Close card (item stays active)">×</span>
+      </div>
+      <p class="msg">Order an updated appraisal — the current report (dated <strong>10/15/2024</strong>) expires before the expected closing date of <strong>04/01/2025</strong>. Policy requires appraisals within 180 days of closing.</p>
+      <div style="border:1px solid #D8D0FF;border-radius:5px;overflow:hidden;margin-bottom:10px;">
+        <div style="background:white;padding:7px 10px;font-size:11px;border-bottom:1px solid #D8D0FF;">
+          <div class="email-field"><span class="lbl">To:</span> appraisals@abcappraisals.com</div>
+          <div class="email-field"><span class="lbl">Subject:</span> Updated Appraisal Request — 149 Meadow Ridge Road, Addison PA</div>
+        </div>
+        <textarea style="width:100%;min-height:90px;border:none;outline:none;padding:9px 10px;font-size:12px;font-family:inherit;color:var(--g7);line-height:1.6;resize:vertical;background:var(--g0);">Hi team,
+
+I'm following up to request an updated appraisal for the above property. The current report (dated 10/15/2024) will expire before our expected closing date of 04/01/2025. Please advise on availability and estimated turnaround time.
+
+Thank you.</textarea>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;" id="appraisal-footer">
+        <button class="btn btn-primary btn-sm" onclick="resolveAct('appraisal','rs-proj-1','Email sent ✓')">✈ Send Email</button>
+        <span style="font-size:10px;color:var(--g5);margin-left:auto;">Will be logged to deal timeline</span>
+        <button class="btn btn-ghost btn-sm" onclick="showDismiss('appraisal')">— Dismiss</button>
+      </div>
+      <div id="appraisal-dismiss" style="display:none;" class="dismiss-panel">
+        <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">Why doesn't this action item apply?</p>
+        <div class="reason-pills">
+          <span class="reason-pill" onclick="selectReason('appraisal',this)">Not relevant to this deal</span>
+          <span class="reason-pill" onclick="selectReason('appraisal',this)">Already handled manually</span>
+          <span class="reason-pill" onclick="selectReason('appraisal',this)">AI data is incorrect</span>
+          <span class="reason-pill" onclick="selectReason('appraisal',this)">Other (add note)</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" id="appraisal-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('appraisal','rs-proj-1',false)" disabled>Confirm Dismiss</button>
+          <button class="btn btn-ghost btn-sm" onclick="hideDismiss('appraisal')">Cancel</button>
+        </div>
+      </div>
+    </div>` : (isResolved ? `<div style="background:#F1F8E9;border-bottom:1px solid #C8E6C9;padding:10px 14px;font-size:12px;color:var(--green);">✈ Email sent — logged to deal timeline ✓</div>` : '')}
+
+    <div class="field-row">
+      <span class="field-label">Appraised Value</span>
+      <span class="field-val">$485,000</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Appraisal Report Date</span>
+      <span class="field-val" style="${!isResolved && !isDismissed ? 'color:var(--orange);' : ''}">10/15/2024</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Appraiser</span>
+      <span class="field-val">ABC Appraisals Inc.</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Inspection Type</span>
+      <span class="field-val">Interior &amp; Exterior</span>
+    </div>
+  </div>`;
+}
+
+/* ── Co-Borrower: Act card (dataset-level, Create Borrower Task) ── */
+function renderCoBorrowerDoc() {
+  const isResolved = resolved['coborrower-act'];
+  const isDismissed = dismissed['coborrower-act'];
+  return `
+  <div class="field-card">
+    <div class="field-card-header">
+      <h4>Co-Borrower — Jane Doe</h4>
+      ${!isResolved && !isDismissed ? '<span class="ds-ai-badge red">🔴 1 blocking</span>' : '<span style="font-size:11px;color:var(--green);font-weight:600;">' + (isResolved ? '✓ Borrower Task created' : 'Dismissed') + '</span>'}
+    </div>
+
+    ${!isResolved && !isDismissed ? `
+    <!-- Dataset-level Act card (blocking) — pinned above fields -->
+    <div class="ds-act-card blocking" id="coborrower-ds-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span class="chip chip-act" style="font-size:10px;padding:2px 7px;">↗ Act</span>
+          <span class="chip chip-blocking" style="font-size:10px;padding:2px 7px;">🔴 Blocking</span>
+          <span style="font-size:10px;color:var(--g5);">Co-Borrower dataset · AI</span>
+        </div>
+        <span class="ic-close" onclick="document.getElementById('coborrower-ds-card').style.display='none'" title="Close card (item stays active)">×</span>
+      </div>
+      <p class="msg">Request <strong>2022 and 2023 W-2s for Jane Doe</strong>. Only the 2023 W-2 is on file. Two years are required to verify income consistency per Vontive policy.</p>
+      <div style="background:white;border:1px solid #FFCDD2;border-radius:5px;padding:8px 10px;font-size:11px;color:var(--g6);margin-bottom:10px;">
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px;">
+          <span style="font-size:10px;background:#E8F5E9;color:var(--green);padding:2px 7px;border-radius:10px;font-weight:600;">→ Creates Borrower Task</span>
+          <span style="color:var(--g5);">Borrower portal message pre-drafted</span>
+        </div>
+        <div style="color:var(--g7);line-height:1.5;"><strong>To borrower:</strong> "Hi Jane, to complete your loan file we need your W-2 for tax year 2022. Please upload via the portal at your earliest convenience. This is required to proceed." <span style="color:var(--purple);cursor:pointer;" onclick="toast('Full message expanded')">Show full message ▾</span></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;" id="coborrower-footer">
+        <button class="btn btn-red btn-sm" onclick="resolveAct('coborrower','rs-bt-1','Borrower Task created ✓')">Create Borrower Task</button>
+        <button class="btn btn-outline btn-sm" onclick="toast('Edit message — opens compose view')">✎ Edit message</button>
+        <span style="font-size:10px;color:var(--g5);margin-left:auto;">Opens Borrower Tasks tab</span>
+        <button class="btn btn-ghost btn-sm" onclick="showDismiss('coborrower')">— Dismiss</button>
+      </div>
+      <div id="coborrower-dismiss" style="display:none;" class="dismiss-panel">
+        <p style="font-size:11px;font-weight:600;color:var(--g8);margin-bottom:8px;">⚠️ This item is <strong>blocking deal progress</strong>. Why are you dismissing it?</p>
+        <div class="reason-pills">
+          <span class="reason-pill" onclick="selectReason('coborrower',this)">Not relevant to this deal</span>
+          <span class="reason-pill" onclick="selectReason('coborrower',this)">Already handled manually</span>
+          <span class="reason-pill" onclick="selectReason('coborrower',this)">AI data is incorrect</span>
+          <span class="reason-pill" onclick="selectReason('coborrower',this)">Other (add note)</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm" id="coborrower-dismiss-btn" style="background:#757575;color:white;border-color:#757575;" onclick="confirmDismiss('coborrower','rs-bt-1',true)" disabled>Confirm Dismiss</button>
+          <button class="btn btn-ghost btn-sm" onclick="hideDismiss('coborrower')">Cancel</button>
+        </div>
+      </div>
+    </div>` : (isResolved ? `<div style="background:#F1F8E9;border-bottom:1px solid #C8E6C9;padding:10px 14px;font-size:12px;color:var(--green);">✓ Borrower Task created — visible in Borrower Tasks tab with AI badge</div>` : '')}
+
+    <div class="field-row">
+      <span class="field-label">Employment Status</span>
+      <span class="field-val">W-2 Employee</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Annual Income</span>
+      <span class="field-val">$94,000</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">Employer</span>
+      <span class="field-val">Acme Corp</span>
+    </div>
+    <div class="field-row">
+      <span class="field-label">W-2 on file</span>
+      <span class="field-val" style="color:var(--orange);">2023 only — 2022 missing</span>
+    </div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════
+   FLAG OPTIONS HELPER
+═══════════════════════════════════════ */
+function flagOptions(id) {
+  return `
+  <div class="flag-option" onclick="selectFlag('${id}','condition',this)">
+    <div class="flag-opt-radio" id="${id}-radio-condition"></div>
+    <div><div class="flag-opt-label">Create Condition</div><div class="flag-opt-sub">Adds to Workbook → Conditions (Open) · assigned to you</div></div>
+  </div>
+  <div class="flag-option" onclick="selectFlag('${id}','task',this)">
+    <div class="flag-opt-radio" id="${id}-radio-task"></div>
+    <div><div class="flag-opt-label">Create Borrower Task</div><div class="flag-opt-sub">Sends portal message to borrower asking them to address this</div></div>
+  </div>
+  <div class="flag-option" onclick="selectFlag('${id}','note',this)">
+    <div class="flag-opt-radio" id="${id}-radio-note"></div>
+    <div><div class="flag-opt-label">Note only</div><div class="flag-opt-sub">Log a note to the deal without creating a task</div></div>
+  </div>`;
+}
+
+/* ═══════════════════════════════════════
+   CARD INTERACTIONS
+═══════════════════════════════════════ */
+
+/* × close — non-destructive */
+function closeCard(cardId) {
+  const card = document.getElementById(cardId);
+  if (card) card.style.display = 'none';
+  toast('Card collapsed — item still active in AI queue');
+}
+function expandFieldCard(wrapperId) {
+  document.getElementById(wrapperId).style.display = 'block';
+}
+function collapseFieldCard(wrapperId) {
+  document.getElementById(wrapperId).style.display = 'none';
+  toast('Card collapsed — item still active in AI queue');
+}
+
+/* Flag Issue */
+function showFlagPicker(id) {
+  const fp = document.getElementById(id + '-flag');
+  const dp = document.getElementById(id + '-dismiss');
+  if (fp) fp.style.display = 'block';
+  if (dp) dp.style.display = 'none';
+}
+function hideFlagPicker(id) {
+  const fp = document.getElementById(id + '-flag');
+  if (fp) fp.style.display = 'none';
+}
+function selectFlag(id, type, el) {
+  flagSel[id] = type;
+  document.querySelectorAll('#' + id + '-flag .flag-option').forEach(o => o.classList.remove('sel'));
+  if (el) el.classList.add('sel');
+  ['condition','task','note'].forEach(t => {
+    const r = document.getElementById(id + '-radio-' + t);
+    if (r) r.classList.toggle('sel', t === type);
+  });
+  const cta = document.getElementById(id + '-flag-cta');
+  const labels = { condition: 'Create Condition →', task: 'Create Borrower Task →', note: 'Log Note →' };
+  if (cta) { cta.textContent = labels[type]; cta.disabled = false; }
+}
+function submitFlag(id, rsId) {
+  const type = flagSel[id];
+  const msgs = { condition: 'Condition created ✓', task: 'Borrower Task created ✓', note: 'Note logged to deal timeline ✓' };
+  const key = id + '-verify';
+  resolved[key] = true;
+  updateSidebarResolved(rsId);
+  updateBadgeCounts(false, id);
+  toast(msgs[type] || 'Flagged ✓');
+  setTimeout(() => { if (currentView === id) renderDocumentView(id); else renderDatasets(); }, 400);
+}
+
+/* Dismiss */
+function showDismiss(id) {
+  const dp = document.getElementById(id + '-dismiss');
+  const fp = document.getElementById(id + '-flag');
+  if (dp) dp.style.display = 'block';
+  if (fp) fp.style.display = 'none';
+}
+function hideDismiss(id) {
+  const dp = document.getElementById(id + '-dismiss');
+  if (dp) dp.style.display = 'none';
+}
+function selectReason(id, el) {
+  reasonSel[id] = el.textContent;
+  el.closest('.reason-pills').querySelectorAll('.reason-pill').forEach(p => p.classList.remove('sel'));
+  el.classList.add('sel');
+  const btn = document.getElementById(id + '-dismiss-btn');
+  if (btn) btn.disabled = false;
+}
+function confirmDismiss(id, rsId, isBlocking) {
+  const reason = reasonSel[id] || 'Not specified';
+  const keyMap = { hazard: 'hazard-review', flood: 'flood-verify', tax: 'tax-verify', appraisal: 'appraisal-act', coborrower: 'coborrower-act', bankstmt: 'bankstmt-act', 'doc-reclassify': 'doc-reclassify' };
+  dismissed[keyMap[id] || id] = reason;
+  updateSidebarDismissed(rsId, id, reason);
+  updateBadgeCounts(isBlocking, id);
+  toast('Dismissed — "' + reason + '" logged as feedback');
+  setTimeout(() => { if (currentView === id) renderDocumentView(id); else renderDatasets(); }, 400);
+}
+
+/* Resolve: Review card */
+function resolveReview(id, rsId) {
+  const note = document.getElementById(id + '-note');
+  if (!note || note.value.trim() === '') return;
+  const keyMap = { hazard: 'hazard-review' };
+  resolved[keyMap[id] || id + '-review'] = true;
+  updateSidebarResolved(rsId);
+  updateBadgeCounts(true, id);
+  toast('Resolved ✓ — note saved to deal timeline');
+  setTimeout(() => { if (currentView === id) renderDocumentView(id); else renderDatasets(); }, 400);
+}
+
+/* Resolve: Verify (Confirm button) */
+function resolveVerify(id, rsId, msg) {
+  const keyMap = { flood: 'flood-verify', tax: 'tax-verify' };
+  resolved[keyMap[id] || id + '-verify'] = true;
+  updateSidebarResolved(rsId);
+  updateBadgeCounts(false, id);
+  toast(msg);
+  setTimeout(() => { if (currentView === id) renderDocumentView(id); else renderDatasets(); }, 400);
+}
+
+/* Resolve: Act (Send/Create button) */
+const btCreators = ['coborrower', 'bankstmt', 'giftletter'];
+function resolveAct(id, rsId, msg) {
+  const keyMap = { appraisal: 'appraisal-act', coborrower: 'coborrower-act', bankstmt: 'bankstmt-act', giftletter: 'giftletter-act' };
+  resolved[keyMap[id] || id + '-act'] = true;
+  updateSidebarResolved(rsId);
+  updateBadgeCounts(id === 'coborrower', id);
+  toast(msg);
+  if (btCreators.includes(id) && btTaskMeta[id]) {
+    if (!createdBorrowerTasks.find(t => t.id === id)) {
+      createdBorrowerTasks.push({ id, ...btTaskMeta[id], createdAt: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) });
+    }
+    setTimeout(() => renderBorrowerTasksView(id), 500);
+  } else {
+    setTimeout(() => { if (currentView === id) renderDocumentView(id); else renderDatasets(); }, 400);
+  }
+}
+
+/* Note gate for Review */
+function checkNote(noteId, btnId) {
+  const note = document.getElementById(noteId);
+  const btn = document.getElementById(btnId);
+  if (note && btn) btn.disabled = note.value.trim().length === 0;
+}
+
+/* ═══════════════════════════════════════
+   SIDEBAR STATE UPDATES
+═══════════════════════════════════════ */
+function updateSidebarResolved(rsId) {
+  if (!rsId) return;
+  const el = document.getElementById(rsId);
+  if (el) {
+    el.classList.add('done');
+    el.innerHTML += '<span style="font-size:10px;color:var(--green);font-weight:700;padding:0 8px;flex-shrink:0;">✓</span>';
+  }
+}
+function updateSidebarDismissed(rsId, id, reason) {
+  if (rsId) {
+    const el = document.getElementById(rsId);
+    if (el) el.style.display = 'none';
+  }
+  const section = document.getElementById('rs-dismissed');
+  const list = document.getElementById('rs-dismissed-list');
+  if (section && list) {
+    section.style.display = 'block';
+    const item = document.createElement('div');
+    item.className = 'ai-item';
+    item.style.opacity = '.4';
+    item.style.pointerEvents = 'none';
+    item.innerHTML = `<div class="ai-item-head"><div class="ai-item-dot" style="background:var(--g4)"></div><div class="ai-item-text"><div class="ai-item-title">${id} item</div><div class="ai-item-meta">${reason}</div></div></div>`;
+    list.appendChild(item);
+  }
+}
+function updateBadgeCounts(wasBlocking, id) {
+  totalAI = Math.max(0, totalAI - 1);
+  if (wasBlocking) blockingCount = Math.max(0, blockingCount - 1);
+  else nonblockingCount = Math.max(0, nonblockingCount - 1);
+  // Update UI
+  const badge = document.getElementById('ai-badge-count');
+  const navBadge = document.getElementById('nav-ai-badge');
+  const scBlocking = document.getElementById('sc-blocking');
+  const scNB = document.getElementById('sc-nonblocking');
+  const lsCount = document.getElementById('ls-prop-cnt');
+  if (badge) badge.textContent = totalAI;
+  if (navBadge) navBadge.textContent = totalAI;
+  if (scBlocking) { scBlocking.textContent = blockingCount; scBlocking.className = blockingCount > 0 ? 'n red' : 'n gray'; }
+  if (scNB) scNB.textContent = nonblockingCount;
+  if (lsCount) { lsCount.textContent = totalAI; if (blockingCount === 0) lsCount.className = 'cnt ai'; }
+}
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+let toastTimer;
+function toast(msg) {
+  const old = document.querySelector('.toast');
+  if (old) old.remove();
+  clearTimeout(toastTimer);
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  toastTimer = setTimeout(() => { if (t.parentNode) t.remove(); }, 2600);
+}
+</script>
+</body>
+</html>
